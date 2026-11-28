@@ -5,16 +5,18 @@
 Nabu runs on the Hammurapi stand: the same minikube machine, the namespaces `nabu`,
 `nabu-sandboxes` and `nabu-agents` (a pod per user's agent), the stand's Postgres (CloudNativePG), Kafka (Strimzi) and S3 (SeaweedFS) with a
 separate database, bucket and topic prefix. It is deployed exactly like Hammurapi: the charts
-`nabu-core`, `nabu-web` and the script `bin/nabu-deploy` live in `installer` next to those of
-Hammurapi, and this repository holds only the docs and the reusable deploy workflow. A tag of this
-repository does not touch the machine.
+`nabu-core`, `nabu-web`, `nabu-asr` and the script `bin/nabu-deploy` live in `installer` next to
+those of Hammurapi, and this repository holds only the docs and the reusable deploy workflow. A tag
+of this repository does not touch the machine. `nabu-asr` is one image used by two lanes: live
+(voice input, `whisper small`) and batch (recordings of meetings, `whisper large-v3-turbo` by
+default, GigaAM v4 opt-in); the weights live in a PVC, not in the image.
 
 ```text
 installer tag vX.Y.Z → deploy-prod.yml: charts hammurapi-*, nabu-* (version X.Y.Z) to
                              oci://ghcr.io/<org>/charts; the stand with bin/nabu-deploy in
                              /opt/installer/current
 nabu tag vX.Y.Z            → only a version of deploy-component.yml for core and web
-nabu-core / nabu-web tag   → release.yml there: image, SBOM, cosign signature, Trivy,
+nabu-core / nabu-web / nabu-asr tag → release.yml there: image, SBOM, cosign signature, Trivy,
                              then deploy-component.yml of this repo (DEPLOY_WORKFLOW_REF)
 deploy-component.yml       → configuration check, signature check, SSH (or IAP) to the machine,
                              JSON with configuration and secrets on stdin of
@@ -52,7 +54,9 @@ charts or `nabu-deploy` → tag `installer`; the workflow → tag this repositor
 | `NABU_GITHUB_ALLOWED_ORG` | Only members of this organization may sign in | the repository owner |
 | `NABU_OIDC_ISSUER`, `NABU_OIDC_CLIENT_ID`, `NABU_OIDC_PROVIDER_NAME` | OIDC sign-in | — |
 | `NABU_DEFAULT_LANGUAGE`, `NABU_DEFAULT_TIMEZONE` | Defaults of new users | `en`, `Europe/Moscow` |
-| `NABU_WHISPER_URL` | Speech recognition for voice messages; empty — voice input is off | — |
+| `NABU_ASR`, `NABU_ASR_ENGINE`, `NABU_ASR_MODEL` | The recogniser chart `nabu-asr` and the live lane: `whisper` or `gigaam`; `small` by default. Weights are downloaded into a volume, not baked into the image | `true`, `whisper`, `small` |
+| `NABU_ASR_BATCH_ENGINE`, `NABU_ASR_BATCH_MODEL`, `NABU_ASR_BATCH_REPLICAS` | The batch lane of recordings of meetings and its replicas (equal to `MEETING_CONCURRENCY`) | `whisper`, `large-v3-turbo`, `1` |
+| `NABU_SPACE_QUOTA` | The personal space of one user, 1–100GB, applied to every user at the start | `20GB` |
 | `DEPLOY_TRANSPORT`, `PROD_HOST`, `PROD_USER`, `GCP_*` | Access to the machine — the same as for Hammurapi | `ssh` |
 | `VERSIONS_APP_ID` | Optional: the ID of that GitHub App; without it no PR of the version is opened | — |
 

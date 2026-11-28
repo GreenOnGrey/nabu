@@ -42,3 +42,21 @@ connect again, and their collection pauses until then. If the discovery fails, t
 and offers to fill OAuth in by hand. Re-register once after an upgrade from a version that registered the
 client with the per-item address (`…/api/v1/oauth/callback/<item id>`): VK WorkSpace ignores the mismatch,
 but another MCP server remembers the address it was given and would refuse the exchange of the code.
+
+## Meetings (FTR.NAB.MEM-0003)
+
+A user uploads a recording of a meeting (up to 2 hours, 500 MB) in «Memory → Communications». The
+audio lives in the personal space (`meetings/<id>/recording.<ext>`) until the note is deleted; the
+transcript is temporary — it is removed when the summary is ready and survives a failure for 24
+hours. The batch lane of `nabu-asr` transcribes it, the model of the memory writes the summary and
+proposes commitments; the user confirms who owes what before anything is saved. The note is a
+record of the memory with the level «Meeting»: it is searched, filtered by the source «Meetings»
+and removed by the same retention as the other records.
+
+## Commitments of subordinates (FTR.NAB.MEM-0002)
+
+In «Memory → Collection» the user may choose up to 20 people with an email. The collector saves the
+promises of those people with the direction `subordinate` («Должны подчинённые»), visible as a
+fourth segment in «Memory → Commitments» and as a separate block of the daily and weekly digests.
+The setting applies to the next collection: past commitments are not reclassified. The toggle in
+the chat only filters the list and never changes the collection.
