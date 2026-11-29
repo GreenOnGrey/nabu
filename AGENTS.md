@@ -4,9 +4,10 @@ Guide for coding agents and developers working in this repository.
 
 ## Workspace
 
-Nabu is three repositories checked out side by side: `nabu-core` (Go backend), `nabu-web` (SPA) and
-`nabu` (this one: public docs and the reusable deploy workflow). As with Hammurapi, the charts
-`nabu-core`/`nabu-web` and the deploy script `bin/nabu-deploy` live in `installer`, the
+Nabu is four repositories checked out side by side: `nabu-core` (Go backend), `nabu-web` (SPA),
+`nabu` (this one: public docs and the reusable deploy workflow) and `nabu-asr` (speech recognition
+service: Whisper and GigaAM, live and batch lanes). As with Hammurapi, the charts
+`nabu-core`/`nabu-web`/`nabu-asr` and the deploy script `bin/nabu-deploy` live in `installer`, the
 repository of the stand. The specification is `hammurapi-specs/specs/NAB/CMN/FTR.NAB.CMN-0001/`.
 
 - Deviations from a spec are written into the spec (version bump, "Принятые решения").
@@ -52,3 +53,9 @@ at the pinned version. Name any job you could not run in your report, with the r
 Charts or `nabu-deploy` changed → tag `installer`. The workflow changed → tag this repository.
 Then bump `DEPLOY_WORKFLOW_REF` and `CHART_VERSION` in `nabu-core` and `nabu-web`
 (`deploy/sync-ref.sh`) and tag core and web.
+
+## Commits and pull requests
+
+Every commit and every pull request is written in English. The subject of a commit starts with the feature id,
+for example `FTR.NAB.MEM-0003: hide the chart table button by default`; a change of several features names the
+primary one in the subject and the rest in the body.

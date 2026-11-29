@@ -67,8 +67,13 @@ days (`15m`, `365d`); sizes accept `KB`, `MB`, `GB`.
 | `AGENT_SUBAGENT_ADDR` | `agent`: the loopback address where the Pi sessions of the pod start subagents; empty — no subagents | `127.0.0.1:8091` |
 | `INBOUND_WORKERS` | Turns processed in parallel by one `worker` | `4` |
 | `BOOTSTRAP_LLM_API_KEY`, `BOOTSTRAP_LLM_BASE_URL`, `BOOTSTRAP_LLM_TYPE` | The first LLM connection, created once when there are none | —, `https://api.deepseek.com`, `deepseek` |
-| `WHISPER_URL` | Speech recognition for voice input on the site and voice messages of messengers (FTR.NAB.CHAT-0001 R19–R21); the stand sets it with `NABU_WHISPER` | — (voice off) |
+| `ASR_URL` | The live lane of the speech recogniser: voice input on the site and voice messages of messengers (FTR.NAB.CHAT-0001 R19–R21, FTR.NAB.MEM-0003 R3); the stand sets it with the chart `nabu-asr`. The old `WHISPER_URL` is an alias | — (voice off) |
+| `ASR_BATCH_URL` | The batch lane of the recogniser for recordings of meetings; empty — the live lane is used | `ASR_URL` |
 | `TRANSCRIBE_MAX_SECONDS` | The longest voice recording; a longer one is refused (`transcription_too_long`) | `300` |
+| `MEETING_MAX_BYTES`, `MEETING_MAX_MINUTES` | The largest recording of a meeting and its longest duration (FTR.NAB.MEM-0003 R1) | `500MB`, `120` |
+| `MEETING_ASR_TIMEOUT`, `MEETING_TRANSCRIPT_TTL` | The time limit of the batch recognition; how long a transcript lives after a failure | `2h`, `24h` |
+| `MEETING_CONCURRENCY`, `MEETING_RETRIES` | Recordings processed at a time (equal to the batch replicas of `nabu-asr`); attempts before a recording fails | `1`, `3` |
+| `MEETING_SUMMARY_CHARS` | The length of a transcript above which the summary is made in parts | `60000` |
 | `GIGACHAT_CA_FILE` | A PEM file added to the trusted roots of GigaChat; the Russian Trusted Root CA is built in | — |
 | `MODELS_REFRESH_CRON` | Cron of the daily refresh of the models of connections: new models are marked, gone ones too (FTR.NAB.CHAT-0001 R10) | `17 4 * * *` |
 
@@ -115,7 +120,7 @@ Agent operator only (`agent`):
 | `SANDBOX_NAMESPACE`, `SANDBOX_IMAGE` | Namespace and image of sandbox pods | `nabu-sandboxes`, — |
 | `SANDBOX_IDLE_TIMEOUT` | An idle sandbox is synced and stopped | `30m` |
 | `SANDBOX_CPU`, `SANDBOX_MEMORY` | Limits of a sandbox pod | `1`, `1Gi` |
-| `SPACE_QUOTA` | Size of a user's space | `5GB` |
+| `SPACE_QUOTA` | Size of a user's space, applied to every user at the start; the installer asks for 1–100GB (FTR.NAB.MEM-0003 R7) | `20GB` |
 | `SANDBOX_EGRESS_ALLOW` | CIDRs sandboxes may connect to | — |
 | `SANDBOX_EXCLUDE` | Extra patterns not synced to S3 (besides `node_modules/`, `.venv/`, `__pycache__/`, `*.tmp`) | — |
 | `SANDBOX_PROFILES` | Built-in sandbox profiles, `name=image` pairs (FTR.NAB.CMN-0008): `base=ghcr.io/greenongrey/nabu-sandbox-base:<version>,documents=…`. Empty — one profile `base` with `SANDBOX_IMAGE`, without the init container | — |
