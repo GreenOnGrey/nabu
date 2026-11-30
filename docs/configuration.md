@@ -71,7 +71,7 @@ days (`15m`, `365d`); sizes accept `KB`, `MB`, `GB`.
 | `ASR_BATCH_URL` | The batch lane of the recogniser for recordings of meetings; empty — the live lane is used | `ASR_URL` |
 | `TRANSCRIBE_MAX_SECONDS` | The longest voice recording; a longer one is refused (`transcription_too_long`) | `300` |
 | `MEETING_MAX_BYTES`, `MEETING_MAX_MINUTES` | The largest recording of a meeting and its longest duration (FTR.NAB.MEM-0003 R1) | `500MB`, `120` |
-| `MEETING_ASR_TIMEOUT`, `MEETING_TRANSCRIPT_TTL` | The time limit of the batch recognition; how long a transcript lives after a failure | `2h`, `24h` |
+| `MEETING_ASR_TIMEOUT`, `MEETING_ASR_POLL`, `MEETING_TRANSCRIPT_TTL` | The time limit of the job of a meeting; how often the worker asks how it is going; how long a transcript lives after a failure | `2h`, `5s`, `24h` |
 | `MEETING_CONCURRENCY`, `MEETING_RETRIES` | Recordings processed at a time (equal to the batch replicas of `nabu-asr`); attempts before a recording fails | `1`, `3` |
 | `MEETING_SUMMARY_CHARS` | The length of a transcript above which the summary is made in parts | `60000` |
 | `GIGACHAT_CA_FILE` | A PEM file added to the trusted roots of GigaChat; the Russian Trusted Root CA is built in | — |
