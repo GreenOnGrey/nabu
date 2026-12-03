@@ -16,8 +16,12 @@ installer tag vX.Y.Z → deploy-prod.yml: charts hammurapi-*, nabu-* (version X.
                              oci://ghcr.io/<org>/charts; the stand with bin/nabu-deploy in
                              /opt/installer/current
 nabu tag vX.Y.Z            → only a version of deploy-component.yml for core and web
-nabu-core / nabu-web / nabu-asr tag → release.yml there: image, SBOM, cosign signature, Trivy,
+nabu-core / nabu-web tag   → release.yml there: image, SBOM, cosign signature, Trivy,
                              then deploy-component.yml of this repo (DEPLOY_WORKFLOW_REF)
+nabu-asr tag               → release.yml there: the same image, SBOM and signature, then the PR of
+                             the version in installer (version-pr.yml, the tag of installer it pins);
+                             the recogniser itself is rolled out with the set of the stand by
+                             `installer up`, or by bin/nabu-deploy nabu-asr on our production
 deploy-component.yml       → configuration check, signature check, SSH (or IAP) to the machine,
                              JSON with configuration and secrets on stdin of
                              /opt/installer/current/bin/nabu-deploy, checks through the public domains;
