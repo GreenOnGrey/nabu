@@ -19,7 +19,7 @@ repository of the stand. The specification is `hammurapi-specs/specs/NAB/CMN/FTR
 ```text
 README.md, nabu.jpg      overview with the banner
 docs/                    deployment, configuration (every variable of nabu-core), connecting Hammurapi
-.github/workflows/deploy-component.yml   reusable deploy called by nabu-core and nabu-web releases
+.github/workflows/deploy-component.yml   reusable deploy called by nabu-core, nabu-web and nabu-asr releases
 .github/workflows/checks.yml             actionlint and the payload of the deploy
 .github/actionlint.yaml                  checks of the deploy are called through check (SC2317/SC2329)
 ```
@@ -51,8 +51,8 @@ at the pinned version. Name any job you could not run in your report, with the r
 ## Releases
 
 Charts or `nabu-deploy` changed → tag `installer`. The workflow changed → tag this repository.
-Then bump `DEPLOY_WORKFLOW_REF` and `CHART_VERSION` in `nabu-core` and `nabu-web`
-(`deploy/sync-ref.sh`) and tag core and web.
+Then bump `DEPLOY_WORKFLOW_REF` and `CHART_VERSION` in `nabu-core`, `nabu-web` and `nabu-asr`
+(`deploy/sync-ref.sh`) and tag core, web and asr.
 
 ## Commits and pull requests
 
