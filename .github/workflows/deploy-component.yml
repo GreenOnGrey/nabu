@@ -1,10 +1,10 @@
 # The reusable rollout of Nabu (FTR.NAB.CMN-0001 R29, arch §11), called by
-# release.yml of the repositories nabu-core and nabu-web.
+# release.yml of the repositories nabu-core, nabu-web and nabu-asr.
 #   uses: GreenOnGrey/nabu/.github/workflows/deploy-component.yml@<DEPLOY_WORKFLOW_REF>
 #
 # Nabu rolls out to the Hammurapi stand (the same minikube, namespace nabu), like
 # Hammurapi: the machine runs bin/nabu-deploy from /opt/installer/current,
-# and a release of installer publishes the charts nabu-core and nabu-web (CHART_VERSION is
+# and a release of installer publishes the charts nabu-core, nabu-web and nabu-asr (CHART_VERSION is
 # the stand's version). This repository puts nothing on the machine. Secrets are
 # organization variables and secrets with the prefix NABU_; they reach the machine
 # only through the stdin of the SSH session.
@@ -16,7 +16,7 @@ name: deploy-component
 on:
   workflow_call:
     inputs:
-      component: { type: string, required: true }            # nabu-core | nabu-web
+      component: { type: string, required: true }            # nabu-core | nabu-web | nabu-asr
       tag: { type: string, required: true }                  # vX.Y.Z
       run_id: { type: string, default: "" }                  # rollout contract FTR.HMR.CMN-0002
       callback_url: { type: string, default: "" }
@@ -30,7 +30,9 @@ jobs:
     environment: production
     concurrency: { group: "deploy-${{ inputs.component }}", cancel-in-progress: false }
     permissions: { contents: read, packages: read, id-token: write }
-    timeout-minutes: 45
+    # The first start of the recogniser downloads the weights before /healthz answers and Helm waits for
+    # them up to 45 minutes (bin/nabu-deploy, HELM_TIMEOUT): the checks need room after that.
+    timeout-minutes: 60
     env:
       COMPONENT: ${{ inputs.component }}
       TAG: ${{ inputs.tag }}
@@ -85,7 +87,7 @@ jobs:
         env:
           INPUT_TAG: ${{ inputs.tag }}
         run: |
-          [[ $COMPONENT == nabu-core || $COMPONENT == nabu-web ]] || { echo "::error::component: nabu-core or nabu-web"; exit 1; }
+          [[ $COMPONENT == nabu-core || $COMPONENT == nabu-web || $COMPONENT == nabu-asr ]] || { echo "::error::component: nabu-core, nabu-web or nabu-asr"; exit 1; }
           [[ $INPUT_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::tag '$INPUT_TAG' is not in the format vX.Y.Z"; exit 1; }
           [[ $DEPLOY_ENVIRONMENT == production ]] || { echo "::error::only the environment production is supported"; exit 1; }
           echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$COMPONENT" >>"$GITHUB_OUTPUT"
@@ -249,19 +251,46 @@ jobs:
             exit "$rc"
           fi
 
-      - name: Post-rollout checks (through the public domains)
+      - name: Post-rollout checks
         env:
           RESULT: ${{ steps.deploy.outputs.result }}
           NABU_AUTH_PROVIDER: ${{ vars.NABU_AUTH_PROVIDER || 'github' }}
+          GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+          GCP_ZONE: ${{ vars.GCP_ZONE }}
+          GCP_INSTANCE: ${{ vars.GCP_INSTANCE }}
         run: |
-          web=$(jq -r .webUrl <<<"$RESULT")
-          api=$(jq -r .apiUrl <<<"$RESULT")
-          first=$(jq -r .firstInstall <<<"$RESULT")
-          [[ $api == https://* && $web == https://* ]] || { echo "::error::no addresses in the rollout result"; exit 1; }
           retry() { local _; for _ in $(seq 1 10); do "$@" && return 0; sleep 15; done; return 1; }
           check() { local name=$1; shift; if retry "$@"; then echo "✓ $name"; echo "- ✓ $name" >>"$GITHUB_STEP_SUMMARY"; else echo "::error::✗ $name"; echo "- ✗ $name" >>"$GITHUB_STEP_SUMMARY"; failed=1; fi; }
           failed=0
           echo "### Checks of $COMPONENT $TAG" >>"$GITHUB_STEP_SUMMARY"
+          # The recogniser has no public address: the readiness probe of a lane is /healthz, which answers
+          # only when the models of the lane are loaded, and the rollout waits for the deployments. A lane
+          # disabled in the chart has no Deployment of its own (bin/nabu-deploy leaves it out too).
+          if [[ $COMPONENT == nabu-asr ]]; then
+            source "$RUNNER_TEMP/nabu.sh"
+            lanes_ready() {
+              remote "kubectl -n nabu get deploy -l app.kubernetes.io/name=nabu-asr,app.kubernetes.io/instance=nabu-asr -o json" |
+                jq -e '.items | length > 0 and all(.[]; (.status.readyReplicas // 0) >= (.spec.replicas // 1))' >/dev/null
+            }
+            # The live lane answers for dictation as well: with the second model on, /healthz reports it
+            # under stream, and a failed dictation model must not pass as a healthy rollout.
+            healthz_ok() {
+              local lane
+              lane=$(remote "kubectl -n nabu get deploy -l app.kubernetes.io/name=nabu-asr,app.kubernetes.io/instance=nabu-asr -o json" |
+                jq -r '((.items[] | select(.metadata.name | endswith("-live")) | .metadata.name), .items[0].metadata.name) // empty' |
+                head -n 1 || true)
+              [[ -n $lane ]] || return 1
+              remote "kubectl -n nabu exec deploy/$lane -- python3 -c 'import urllib.request;print(urllib.request.urlopen(\"http://127.0.0.1:8080/healthz\",timeout=10).read().decode())'" |
+                jq -e '.ok == true and (.stream.ok // true)' >/dev/null
+            }
+            check "the lanes of the chart are ready" lanes_ready
+            check "GET /healthz of a lane: the models are loaded (and the dictation model, when it is on)" healthz_ok
+            exit "$failed"
+          fi
+          web=$(jq -r .webUrl <<<"$RESULT")
+          api=$(jq -r .apiUrl <<<"$RESULT")
+          first=$(jq -r .firstInstall <<<"$RESULT")
+          [[ $api == https://* && $web == https://* ]] || { echo "::error::no addresses in the rollout result"; exit 1; }
           redirect() { [[ $(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 15 "http://$1/") =~ ^30[178]\ https:// ]]; }
           if [[ $COMPONENT == nabu-core ]]; then
             config_ok() { curl -fsS --max-time 15 "$api/api/v1/config" | jq -e --arg p "$NABU_AUTH_PROVIDER" '.authProvider == $p' >/dev/null; }
@@ -340,7 +369,7 @@ jobs:
     needs: deploy
     if: inputs.environment == 'production'
     permissions: {}
-    uses: GreenOnGrey/installer/.github/workflows/version-pr.yml@74fd2f070ef39e4ba5bdb0479e28451df85169e9 # v0.3.10
+    uses: GreenOnGrey/installer/.github/workflows/version-pr.yml@1e14da296791150e4f41de9d44be0b523fda7a25 # v0.3.78
     with:
       component: ${{ inputs.component }}
       tag: ${{ inputs.tag }}

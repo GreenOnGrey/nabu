@@ -15,24 +15,24 @@ default, GigaAM v4 opt-in); the weights live in a PVC, not in the image.
 installer tag vX.Y.Z → deploy-prod.yml: charts hammurapi-*, nabu-* (version X.Y.Z) to
                              oci://ghcr.io/<org>/charts; the stand with bin/nabu-deploy in
                              /opt/installer/current
-nabu tag vX.Y.Z            → only a version of deploy-component.yml for core and web
-nabu-core / nabu-web tag   → release.yml there: image, SBOM, cosign signature, Trivy,
-                             then deploy-component.yml of this repo (DEPLOY_WORKFLOW_REF)
-nabu-asr tag               → release.yml there: the same image, SBOM and signature, then the PR of
-                             the version in installer (version-pr.yml, the tag of installer it pins);
-                             the recogniser itself is rolled out with the set of the stand by
-                             `installer up`, or by bin/nabu-deploy nabu-asr on our production
+nabu tag vX.Y.Z            → only a version of deploy-component.yml for core, web and asr
+nabu-core / nabu-web /     → release.yml there: image, SBOM, cosign signature, Trivy,
+nabu-asr tag                 then deploy-component.yml of this repo (DEPLOY_WORKFLOW_REF),
+                             then the PR of the version in installer (version-pr.yml, the tag
+                             of installer it pins)
 deploy-component.yml       → configuration check, signature check, SSH (or IAP) to the machine,
                              JSON with configuration and secrets on stdin of
-                             /opt/installer/current/bin/nabu-deploy, checks through the public domains;
+                             /opt/installer/current/bin/nabu-deploy, checks through the public domains
+                             (for asr the lanes of the chart and /healthz of the live lane);
                              then a PR to installer with the version in config/versions.env
                              (the GitHub App VERSIONS_APP_ID, VERSIONS_APP_PRIVATE_KEY)
 ```
 
-`nabu-core/deploy/versions.env` and `nabu-web/deploy/versions.env` pin `DEPLOY_WORKFLOW_REF` (a tag
+`deploy/versions.env` of `nabu-core`, `nabu-web` and `nabu-asr` pins `DEPLOY_WORKFLOW_REF` (a tag
 of this repository) and `CHART_VERSION` (a release of `installer`). The order of a change:
 charts or `nabu-deploy` → tag `installer`; the workflow → tag this repository; then bump
-`deploy/versions.env` in core and web (`deploy/sync-ref.sh`) and tag them.
+`deploy/versions.env` in core, web and asr (`deploy/sync-ref.sh`) and tag them. The repository or
+organization variable `AUTO_DEPLOY=false` turns off a rollout on a tag.
 
 ## Before the first release
 
