@@ -74,7 +74,7 @@ organization variable `AUTO_DEPLOY=false` turns off a rollout on a tag.
 | `NABU_GHCR_PULL_TOKEN` | Pulls images and charts from ghcr.io; falls back to `HAMMURAPI_GHCR_PULL_TOKEN` |
 | `NABU_BOOTSTRAP_LLM_API_KEY` | Optional: the first LLM connection (DeepSeek); later — Admin → Models |
 | `NABU_TELEGRAM_BOT_TOKEN` | Optional: the Telegram bot; the webhook secret is generated and kept |
-| `NABU_SKILLS_GIT_TOKEN` | Optional: reads skill repositories of the catalog |
+| `NABU_SKILLS_GIT_TOKEN` | Optional: reads private skill and context repositories of the catalog (a PAT on GitHub, `read_repository` on GitLab). One git host per installation — GitHub or GitLab — and no token is needed for public repositories |
 | `NABU_DEPLOY_CALLBACK_SECRET` | Optional: signs the deploy result callback (deploy contract of Hammurapi) |
 | `VERSIONS_APP_PRIVATE_KEY` | Optional: the private key of the GitHub App that opens the PR of the version in `installer` after a rollout to production. The App has Contents and Pull requests (read and write), installed only on `installer` |
 | `PROD_SSH_KEY`, `PROD_KNOWN_HOSTS` | SSH to the machine — the same as for Hammurapi |
