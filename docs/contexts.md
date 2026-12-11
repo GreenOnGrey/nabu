@@ -25,7 +25,10 @@ README — it is always in the prompt.
 ## What a context does not deliver
 
 - `evals/`, `tools/` and other development parts — the administrator excludes them in the item (or
-  the repository lists them in `context.yaml`); `.git` is excluded always.
+  the repository lists them in `context.yaml`).
+- Hidden files and directories — any name that starts with a dot (`.git`, `.github/`,
+  `.gitlab-ci.yml`, `.gitignore`) — are excluded always: the machinery of the repository is not the
+  context of a team.
 - Files of environment and keys (`.env`, `.mcp.env`, `*.pem`, `*.key`, `*.p12`, `id_rsa*`,
   `*.keystore`, `*.pfx`) — a snapshot with such a file is not accepted at all.
 - Anything over the bounds: 64 MB and 5000 files of the tree, 10 KB of the card.
