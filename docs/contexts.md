@@ -55,6 +55,11 @@ Nabu reads the file at synchronization and stores the list with the item. A requ
 user has not connected is named in the card of the context — the context works, but answers about
 that system will be incomplete. Publishing is not blocked by a missing connection.
 
+Of a connection Nabu reads `required` and `purpose` only: other fields, such as the `tools:` a
+manifest may name for a server, are ignored, and so are comments. An edit of the item in the
+administration does not touch what the synchronization found — the connections, the size and the
+number of files stay until the next one.
+
 ## Administration
 
 **Admin → Catalog → Add a context**: the repository (a full HTTPS address), the branch (`main` by
