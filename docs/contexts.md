@@ -15,9 +15,10 @@ the item:
 | Instructions | `AGENTS.md` | appended to the system instruction of the session, after the persona |
 | Skills | `skills` | every directory inside becomes a skill of the session |
 
-Everything else lands in the personal space of the user under `context/` and is read by the agent's
-file tools. The tree is read-only: a write into `context/` is refused (`context_read_only`) — the
-source of truth is the repository, changes go through a pull request.
+Everything else lands in the personal space of the user under `.context/` and is read by the agent's
+file tools. The tree is read-only: a write into `.context/` is refused (`context_read_only`) — the
+source of truth is the repository, changes go through a pull request. The skills are delivered to
+`.skills/<context>/<skill>/` and are reachable by the same tools (`FTR.NAB.SPC-0001`).
 
 The card is injected as it is: it is limited to 10 KB and must read as an instruction, not as a
 README — it is always in the prompt.
@@ -85,6 +86,8 @@ agents are not affected.
 
 ## Where the files are
 
-The tree of the connected context is written to the personal space under `context/` and replaced as
-a whole when the snapshot changes. The card and the skills are read from the snapshot itself by the
-agent operator; the user's own files stay next to `context/`, and the agent writes its drafts there.
+The tree of the connected context is written to the personal space under `.context/` and replaced as
+a whole when the snapshot changes. The skills are mirrored to `.skills/<context>/<skill>/`. The card
+is read from the snapshot itself by the agent operator; the user's own files stay next to
+`.context/`, and the agent writes its drafts there. Disconnecting, replacing or revoking the context
+removes both directories immediately, not on the next session.

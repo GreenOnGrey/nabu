@@ -89,5 +89,6 @@ Sign-in is GitHub restricted to an organization (or any OIDC provider). See
 - [Configuration](docs/configuration.md) — every environment variable of `nabu-core`
 - [Channels and accounts](docs/channels.md) — mail, VK Teams, Telegram, group chats, archiving and restoring
 - [Contexts](docs/contexts.md) — a repository of a team as a catalog item: the instruction, the skills and the files of an agent
+- [The personal space](docs/space.md) — the four sections, retention, personal skills and the cleanup
 - [Isolation of personal agents](docs/isolation.md) — how the data and actions of users are kept apart, and the limits
 - [Connecting Hammurapi](docs/hammurapi.md) — the client, the catalog item and service agents for Hammurapi
