@@ -49,11 +49,29 @@ The plugin serves `GET /plugin/manifest`:
 - Core calls the plugin with a signed JWT (`aud = nabu:plugin:<id>`, `user` claim, scope `user`, `admin`, `internal`, `service`). Plugins verify it with `/.well-known/jwks.json` of Nabu.
 - Plugin calls the core internal API with `Authorization: Bearer <PLUGIN_SECRET>`: `/internal/v1/plugins/<id>/...` (jobs, user status, events, agent runs).
 
-## UI and ui-kit
+## UI and ui-kit (Module Federation)
 
-- UI is loaded by `nabu-web` as an ES module; the default export is a React component receiving `PluginHostContext` (`pluginId`, `basePath`, `admin`, `locale`, `theme`, `user`, `navigate`, `apiFetch`).
-- Use `@green-on-grey/ui-kit` components and tokens; do not restyle kit classes. CI of the plugin runs `ui-kit-check`.
-- Provide translations for the five locales of Nabu (`en`, `ru`, `de`, `es`, `zh`) in the plugin UI bundle.
+The plugin UI is a Module Federation remote named `nabu_plugin_<id>` (a hyphen in the id becomes `_`), exposing `./routes` with a React component receiving `PluginHostContext` (`pluginId`, `basePath`, `admin`, `locale`, `theme`, `user`, `navigate`, `apiFetch`). Build it with `@module-federation/vite`:
+
+```ts
+federation({
+  name: "nabu_plugin_dashboards",
+  filename: "remoteEntry.js",
+  exposes: { "./routes": "./src/routes.tsx" },
+  shared: {
+    react: { singleton: true, strictVersion: false },
+    "react-dom": { singleton: true, strictVersion: false },
+    "react/jsx-runtime": { singleton: true, strictVersion: false },
+    "react-router-dom": { singleton: true, strictVersion: false },
+    "@tanstack/react-query": { singleton: true, strictVersion: false },
+    i18next: { singleton: true, strictVersion: false },
+    "react-i18next": { singleton: true, strictVersion: false },
+    "@green-on-grey/ui-kit": { singleton: true, requiredVersion: "1.30.1" },
+  },
+});
+```
+
+The host provides those singletons; the manifest `ui.uiKit` must have the same major.minor as the host kit, otherwise the section is not loaded and the admin shows the incompatibility. Static files live at `/plugins/<id>/ui/*` and `ui.entry` points to `remoteEntry.js`. Use `@green-on-grey/ui-kit` components and tokens; do not restyle kit classes. CI of the plugin runs `ui-kit-check`. Provide translations for the five locales of Nabu (`en`, `ru`, `de`, `es`, `zh`) in the plugin UI bundle.
 
 ## MCP tools
 
