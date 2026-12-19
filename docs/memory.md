@@ -32,8 +32,7 @@ What is collected:
 
 - VK Teams: private chats and groups. A day of a group gets a note only when the user wrote or was mentioned;
   channels, chats with bots and muted groups are skipped — a user returns a muted group in the settings of the
-  collection. The discussions of a day join the note of its chat. A run reads at most `MEMORY_VK_CHAT_LIMIT`
-  messages of a chat.
+  collection. The discussions of a day join the note of its chat. A run reads at most 1000 messages of a chat.
 - VK WorkMail: the own folders without spam, drafts and trash; newsletters and shared mailboxes are skipped.
 - Reading marks nothing as read; the collector gets only the read tools.
 
