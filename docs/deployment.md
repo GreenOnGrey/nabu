@@ -125,3 +125,7 @@ expressions are the ones to alert on:
 `nabu_turn_first_token_seconds{start}` tells a cold start (`cold`) from a running pod (`hot`) and a
 session opened in a running pod (`warm`); `nabu_agent_pods_capacity{source}` shows the ceiling and
 where it comes from.
+
+## Plugins
+
+Plugins are installed and updated by the same installer. The generic chart `charts/nabu-plugin` runs a plugin service `nabu-plugin-<id>`, creates its database `<id>` (role `nabu_plugin_<id>`), writes `nabu-plugin-<id>-secrets` and registers the plugin in ConfigMap `nabu-plugins` (`PLUGINS` of `nabu-core`). A plugin release tag calls `deploy-component.yml` with `component: nabu-plugin-<id>` and opens the version PR in `installer`. See [plugin-development.md](plugin-development.md).

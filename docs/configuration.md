@@ -206,3 +206,12 @@ accounts add `nabu_channel_inbound_total`, `nabu_channel_outbound_total`,
 `nabu_email_auth_rejected_total`, `nabu_imap_connected`, `nabu_vkteams_poll_lag_seconds`,
 `nabu_pending_confirmations`, `nabu_users{status}` and `nabu_purge_deleted_total`. Alert when
 `nabu_imap_connected` is 0 for 5 minutes while the mail channel is enabled and when rejected letters grow.
+
+## Plugins (FTR.NAB.PLG-0001)
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `PLUGINS` | JSON array of installed plugins `{id, name, url, secret}`; written by `nabu-deploy` to ConfigMap `nabu-plugins` | — |
+| `PLUGINS_ENABLED` | Global switch of the plugin platform | `true` |
+| `PLUGIN_GATEWAY_TIMEOUT` | Timeout of a request through the plugin gateway | `30s` |
+| `PLUGIN_GATEWAY_MAX_BODY` | Request body limit of the plugin gateway | `1MiB` |

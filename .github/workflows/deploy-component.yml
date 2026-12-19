@@ -16,7 +16,7 @@ name: deploy-component
 on:
   workflow_call:
     inputs:
-      component: { type: string, required: true }            # nabu-core | nabu-web | nabu-asr
+      component: { type: string, required: true }            # nabu-core | nabu-web | nabu-asr | nabu-plugin-<id>
       tag: { type: string, required: true }                  # vX.Y.Z
       run_id: { type: string, default: "" }                  # rollout contract FTR.HMR.CMN-0002
       callback_url: { type: string, default: "" }
@@ -87,7 +87,7 @@ jobs:
         env:
           INPUT_TAG: ${{ inputs.tag }}
         run: |
-          [[ $COMPONENT == nabu-core || $COMPONENT == nabu-web || $COMPONENT == nabu-asr ]] || { echo "::error::component: nabu-core, nabu-web or nabu-asr"; exit 1; }
+          [[ $COMPONENT == nabu-core || $COMPONENT == nabu-web || $COMPONENT == nabu-asr || $COMPONENT == nabu-plugin-* ]] || { echo "::error::component: nabu-core, nabu-web, nabu-asr or nabu-plugin-<id>"; exit 1; }
           [[ $INPUT_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::tag '$INPUT_TAG' is not in the format vX.Y.Z"; exit 1; }
           [[ $DEPLOY_ENVIRONMENT == production ]] || { echo "::error::only the environment production is supported"; exit 1; }
           echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$COMPONENT" >>"$GITHUB_OUTPUT"
@@ -266,6 +266,11 @@ jobs:
           # The recogniser has no public address: the readiness probe of a lane is /healthz, which answers
           # only when the models of the lane are loaded, and the rollout waits for the deployments. A lane
           # disabled in the chart has no Deployment of its own (bin/nabu-deploy leaves it out too).
+          if [[ $COMPONENT == nabu-plugin-* ]]; then
+            # A plugin has no public route: readiness is checked by nabu-deploy and health by the core.
+            echo "plugin rollout verified by nabu-deploy readiness" >>"$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [[ $COMPONENT == nabu-asr ]]; then
             source "$RUNNER_TEMP/nabu.sh"
             lanes_ready() {

@@ -1,0 +1,83 @@
+# Plugins
+
+Nabu supports plugins (FTR.NAB.PLG-0001): a plugin is a separate service with its own database and UI that extends Nabu through a manifest, generic routes, MCP tools, service agents and plugin jobs.
+
+## Repository layout
+
+One repository per plugin, for example `nabu-plugin-memory`:
+
+```text
+cmd/plugin/          entry point: serve | migrate
+internal/            plugin logic, API, MCP, jobs
+migrations/          goose migrations of the plugin database
+web/                 UI module (React + @green-on-grey/ui-kit)
+plugin.yaml          reference manifest (GET /plugin/manifest serves it)
+Dockerfile
+deploy/versions.env  DEPLOY_WORKFLOW_REF, CHART_VERSION
+.github/workflows/release.yml
+```
+
+## Manifest
+
+The plugin serves `GET /plugin/manifest`:
+
+```json
+{
+  "id": "dashboards",
+  "name": "Dashboards",
+  "version": "0.1.0",
+  "apiVersion": "1",
+  "ui": {
+    "entry": "/plugins/dashboards/ui/remoteEntry.js",
+    "uiKit": "1.30.1",
+    "sections": [{ "key": "dashboards", "labelKey": "plugins.dashboards.title", "icon": "chart" }],
+    "adminSections": [{ "key": "dashboards-admin", "labelKey": "plugins.dashboards.adminTitle", "icon": "chart" }]
+  },
+  "mcp": { "url": "/mcp" },
+  "jobKinds": [{ "kind": "dashboards.refresh", "timeoutSec": 300, "maxAttempts": 3 }],
+  "lifecycle": { "userData": true }
+}
+```
+
+`id` is a DNS label. `apiVersion` must have major version `1`. UI sections always use the generic host routes `/plugins/<id>` and `/admin/plugins/<id>`; absolute paths outside `/plugins/...` are rejected. `uiKit` must match the host version.
+
+## Host API
+
+- Public API: `/api/v1/plugins/<id>/*` (user session and plugin grant required).
+- Admin API: `/admin/api/v1/plugins/<id>/*` (administrator role required).
+- UI static assets: `/plugins/<id>/ui/*`.
+- Core calls the plugin with a signed JWT (`aud = nabu:plugin:<id>`, `user` claim, scope `user`, `admin`, `internal`, `service`). Plugins verify it with `/.well-known/jwks.json` of Nabu.
+- Plugin calls the core internal API with `Authorization: Bearer <PLUGIN_SECRET>`: `/internal/v1/plugins/<id>/...` (jobs, user status, events, agent runs).
+
+## UI and ui-kit
+
+- UI is loaded by `nabu-web` as an ES module; the default export is a React component receiving `PluginHostContext` (`pluginId`, `basePath`, `admin`, `locale`, `theme`, `user`, `navigate`, `apiFetch`).
+- Use `@green-on-grey/ui-kit` components and tokens; do not restyle kit classes. CI of the plugin runs `ui-kit-check`.
+- Provide translations for the five locales of Nabu (`en`, `ru`, `de`, `es`, `zh`) in the plugin UI bundle.
+
+## MCP tools
+
+The plugin serves an MCP Streamable HTTP JSON-RPC endpoint at `mcp.url` (`tools/list`, `tools/call`). The core aggregates the tools of enabled plugins granted to the user; every call is checked again and written to the unified audit (`agent_kind = plugin`). Use prefixed names `mcp__<plugin>__<tool>` for new plugins; a name collision rejects the second plugin.
+
+## Service agents
+
+A plugin can start an allowed service agent through the internal API (`POST /internal/v1/plugins/<id>/agent-runs`) with a delegated `userId`. The core runs the agent in its pools and records the plugin as the initiator.
+
+## Jobs
+
+Declare kinds in `jobKinds`. Create jobs through `POST /internal/v1/plugins/<id>/jobs` with `{ kind, schedule | onceAt, payload, userId? }`. The core stores schedules/runs in `plugin_jobs` / `plugin_job_runs`, calls `POST /internal/v1/jobs/{kind}` on the plugin with `{ jobId, runId, kind, payload, userId, leaseUntil }` and expects idempotency by `runId`. Disabling a plugin pauses its jobs without deleting them.
+
+## Data lifecycle
+
+Disabling a plugin never deletes its data or group grants. If the plugin stores user data, set `lifecycle.userData = true` and handle `POST /internal/v1/events` with `user.archived`, `user.restored`, `user.purged`:
+- archived users keep their data and their jobs are paused;
+- restored users get them back;
+- delete user data only on `user.purged` (or after checking `GET /internal/v1/plugins/<id>/users/{userId}/status`).
+
+## Database and deploy
+
+The plugin owns its PostgreSQL database and migrates it with `migrate`. The installer (`bin/nabu-deploy`) creates the role, database, secret `nabu-plugin-<id>-secrets` (`DATABASE_URL`, `PLUGIN_SECRET`) and registry entry in ConfigMap `nabu-plugins` (`PLUGINS` env of the core). The generic chart `charts/nabu-plugin` runs the service; its ports are `/healthz` and `8080`.
+
+## Release
+
+`deploy/versions.env` pins `DEPLOY_WORKFLOW_REF` and `CHART_VERSION`. A tag `vX.Y.Z` builds the image, runs Trivy and cosign, calls the reusable `deploy-component.yml` of the `nabu` repository with `component: nabu-plugin-<id>`, and opens a version PR in `installer` after the rollout. A failed migration stops the rollout and leaves the data intact.
