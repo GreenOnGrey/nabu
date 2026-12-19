@@ -374,7 +374,7 @@ jobs:
     needs: deploy
     if: inputs.environment == 'production'
     permissions: {}
-    uses: GreenOnGrey/installer/.github/workflows/version-pr.yml@f8c0790da55d2e52f8482c7d01bd325008ced9e0 # v0.3.79
+    uses: GreenOnGrey/installer/.github/workflows/version-pr.yml@512563b88703b3d5ee25854d39d4caad03833823 # v0.3.95
     with:
       component: ${{ inputs.component }}
       tag: ${{ inputs.tag }}
