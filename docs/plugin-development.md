@@ -29,12 +29,12 @@ The plugin serves `GET /plugin/manifest`:
   "apiVersion": "1",
   "ui": {
     "entry": "/plugins/dashboards/ui/remoteEntry.js",
-    "uiKit": "1.30.1",
-    "sections": [{ "key": "dashboards", "labelKey": "plugins.dashboards.title", "icon": "chart" }],
-    "adminSections": [{ "key": "dashboards-admin", "labelKey": "plugins.dashboards.adminTitle", "icon": "chart" }]
+    "uiKit": "1.31.0",
+    "sections": [{ "key": "dashboards", "labelKey": "nav.dashboards", "icon": "chart" }],
+    "adminSections": [{ "key": "dashboards-admin", "labelKey": "admin.dashboards.title", "icon": "chart" }]
   },
   "mcp": { "url": "/mcp" },
-  "jobKinds": [{ "kind": "dashboards.refresh", "timeoutSec": 300, "maxAttempts": 3 }],
+  "jobKinds": [{ "kind": "dashboards.refresh", "timeoutSec": 60, "maxAttempts": 2 }],
   "lifecycle": { "userData": true }
 }
 ```
@@ -66,12 +66,12 @@ federation({
     "@tanstack/react-query": { singleton: true, strictVersion: false },
     i18next: { singleton: true, strictVersion: false },
     "react-i18next": { singleton: true, strictVersion: false },
-    "@green-on-grey/ui-kit": { singleton: true, requiredVersion: "1.30.1" },
+    "@green-on-grey/ui-kit": { singleton: true, requiredVersion: "1.31.0" },
   },
 });
 ```
 
-The host provides those singletons; the manifest `ui.uiKit` must have the same major.minor as the host kit, otherwise the section is not loaded and the admin shows the incompatibility. Static files live at `/plugins/<id>/ui/*` and `ui.entry` points to `remoteEntry.js`. Use `@green-on-grey/ui-kit` components and tokens; do not restyle kit classes. CI of the plugin runs `ui-kit-check`. Provide translations for the five locales of Nabu (`en`, `ru`, `de`, `es`, `zh`) in the plugin UI bundle.
+The host provides those singletons; the manifest `ui.uiKit` must have the same major.minor as the host kit, otherwise the section is not loaded and the admin shows the incompatibility. Static files live at `/plugins/<id>/ui/*` and `ui.entry` points to `remoteEntry.js`. Use `@green-on-grey/ui-kit` components and tokens; do not restyle kit classes. CI of the plugin runs `ui-kit-check`. The plugin UI uses the i18next instance of the host: menu label keys (`nav.<plugin>`, `admin.<...>.title`) live in the five locales of Nabu (`nabu-web/locales/*.json`); the screen strings of a plugin travel in its own UI bundle for the same five languages (`en`, `ru`, `de`, `es`, `zh`) and are added with `i18n.addResourceBundle`.
 
 ## MCP tools
 

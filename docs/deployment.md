@@ -59,7 +59,7 @@ organization variable `AUTO_DEPLOY=false` turns off a rollout on a tag.
 | `NABU_OIDC_ISSUER`, `NABU_OIDC_CLIENT_ID`, `NABU_OIDC_PROVIDER_NAME` | OIDC sign-in | — |
 | `NABU_DEFAULT_LANGUAGE`, `NABU_DEFAULT_TIMEZONE` | Defaults of new users | `en`, `Europe/Moscow` |
 | `NABU_ASR`, `NABU_ASR_ENGINE`, `NABU_ASR_MODEL` | The recogniser chart `nabu-asr` and the live lane: `whisper` or `gigaam`; `small` by default. Weights are downloaded into a volume, not baked into the image | `true`, `whisper`, `small` |
-| `NABU_ASR_BATCH_ENGINE`, `NABU_ASR_BATCH_MODEL`, `NABU_ASR_BATCH_REPLICAS` | The batch lane of recordings of meetings and its replicas (equal to `MEETING_CONCURRENCY`) | `whisper`, `large-v3-turbo`, `1` |
+| `NABU_ASR_BATCH_ENGINE`, `NABU_ASR_BATCH_MODEL`, `NABU_ASR_BATCH_REPLICAS` | The batch lane of recordings of meetings and its replicas | `whisper`, `large-v3-turbo`, `1` |
 | `NABU_SPACE_QUOTA` | The personal space of one user, 1–100GB, applied to every user at the start | `20GB` |
 | `DEPLOY_TRANSPORT`, `PROD_HOST`, `PROD_USER`, `GCP_*` | Access to the machine — the same as for Hammurapi | `ssh` |
 | `VERSIONS_APP_ID` | Optional: the ID of that GitHub App; without it no PR of the version is opened | — |
@@ -102,6 +102,10 @@ Exit codes: 17 a deploy is running; 20 the stand is not ready; 21 web without co
 
 After the deploy the workflow checks `https://nabu-api.<domain>/api/v1/config`, the JWKS, the redirect
 of `/auth/login`, that `/metrics` is closed, the relay endpoint and the site.
+
+Memory and dashboards are plugins (FTR.NAB.PLG-0001): their repositories are `nabu-plugin-memory` and
+`nabu-plugin-dashboards`, their components are `nabu-plugin-memory` and `nabu-plugin-dashboards`, and
+a plugin release updates its own version line in `installer/config/versions.env`.
 
 ## First sign-in
 

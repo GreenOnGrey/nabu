@@ -70,10 +70,7 @@ days (`15m`, `365d`); sizes accept `KB`, `MB`, `GB`.
 | `ASR_URL` | The live lane of the speech recogniser: voice input on the site and voice messages of messengers (FTR.NAB.CHAT-0001 R19–R21, FTR.NAB.MEM-0003 R3); the stand sets it with the chart `nabu-asr`. The old `WHISPER_URL` is an alias | — (voice off) |
 | `ASR_BATCH_URL` | The batch lane of the recogniser for recordings of meetings; empty — the live lane is used | `ASR_URL` |
 | `TRANSCRIBE_MAX_SECONDS` | The longest voice recording; a longer one is refused (`transcription_too_long`) | `300` |
-| `MEETING_MAX_BYTES`, `MEETING_MAX_MINUTES` | The largest recording of a meeting and its longest duration (FTR.NAB.MEM-0003 R1) | `500MB`, `120` |
-| `MEETING_ASR_TIMEOUT`, `MEETING_ASR_POLL`, `MEETING_TRANSCRIPT_TTL` | The time limit of the job of a meeting; how often the worker asks how it is going; how long a transcript lives after a failure | `2h`, `5s`, `24h` |
-| `MEETING_CONCURRENCY`, `MEETING_RETRIES` | Recordings processed at a time (equal to the batch replicas of `nabu-asr`); attempts before a recording fails | `1`, `3` |
-| `MEETING_SUMMARY_CHARS` | The length of a transcript above which the summary is made in parts | `60000` |
+| `MEETING_ASR_POLL` | How often core asks the batch lane about the job of a meeting (FTR.NAB.MEM-0003 tech §2) | `5s` |
 | `GIGACHAT_CA_FILE` | A PEM file added to the trusted roots of GigaChat; the Russian Trusted Root CA is built in | — |
 | `MODELS_REFRESH_CRON` | Cron of the daily refresh of the models of connections: new models are marked, gone ones too (FTR.NAB.CHAT-0001 R10) | `17 4 * * *` |
 
@@ -159,28 +156,14 @@ without them office files stay download tiles.
 
 ## Tasks, channels, retention
 
+The memory of communications, its collection, compaction and meetings live in `nabu-plugin-memory`
+(FTR.NAB.MEM-0004); their limits and schedules are settings of the plugin administration.
+
 | Variable | Purpose | Default |
 | --- | --- | --- |
 | `TASK_TICK`, `TASK_RUN_TIMEOUT` | Scheduler tick and the longest run of a task | `15s`, `30m` |
 | `TASK_MIN_INTERVAL`, `TASK_MAX_ACTIVE`, `TASK_MAX_FAILURES` | Limits of recurring tasks per user | `15m`, `20`, `3` |
 | `TASK_CATCHUP_WINDOW` | After downtime only the last missed run within this window is executed | `1h` |
-| `MEMORY_GRAPH_MAX_NODES` | The most linked people and topics the graph of communications returns (FTR.NAB.CMN-0003) | `150` |
-| `MEMORY_GRAPH_NODE_EDGES` | The strongest links of each node the graph of communications keeps (FTR.NAB.MEM-0001 R24) | `8` |
-| `MEMORY_GRAPH_MAX_EDGES` | The links the graph of communications returns in all (FTR.NAB.MEM-0001 R24) | `600` |
-| `MEMORY_COMPACT_ENABLED` | The nightly compaction of the records of communications: days of a chat into weeks, weeks into months, long mail threads rewritten (FTR.NAB.MEM-0001); `false` stops it | `true` |
-| `MEMORY_COMPACT_EVERY` | How often the worker looks for users in their night (00:00–06:00 of their time zone) with closed periods | `10m` |
-| `MEMORY_COMPACT_CONCURRENCY` | Users compacted at a time by one worker | `4` |
-| `MEMORY_COMPACT_GROUPS` | Conversations compacted in one run of a user | `20` |
-| `MEMORY_COMPACT_TIMEOUT` | The time limit of a run of the compaction of a user | `20m` |
-| `MEMORY_COMPACT_MAX_KEY_MESSAGES` | Key messages a compacted record keeps open in its card | `20` |
-| `MEMORY_COLLECT_CONCURRENCY`, `MEMORY_BATCH_THREADS` | Runs of the collector of communications at a time; threads in a batch of one run. The administrator overrides the threads in Administration → Memory of communications, without a restart | `40`, `8` |
-| `MEMORY_RUN_TIMEOUT`, `MEMORY_BACKFILL_DAYS` | The longest run of the collector, overridden in the same section; the depth of the first collection | `20m`, `30` |
-| `MEMORY_HOUSEKEEPING_EVERY` | How often paused collections are checked: the access to a source is back, the monthly limit allows | `10m` |
-| `MEMORY_BACKFILL_POOL_SHARE`, `MEMORY_EMBED_BATCH` | The share of concurrent runs a first collection may take; notes per request of embeddings | `0.3`, `64` |
-| `MEMORY_GMAIL_OVERLAP` | How far before its cursor the adapters of mail search (Gmail, IMAP, VK WorkMail); what is already collected is told apart by message ids | `24h` |
-| `MEMORY_VK_OVERLAP` | How far before its cursor the VK Teams source of VK WorkSpace reads chats; repeated messages are told apart by their ids | `1h` |
-| `MEMORY_VK_CHAT_LIMIT` | Messages of one VK Teams chat a run of the collection reads, from the latest; the run result names the chats where it stopped ([memory.md](memory.md)) | `1000` |
-| `MEMORY_AGENT_ADDR` | The pool of the collector agent (`agent-memory`); empty — the common pool `AGENT_ADDR` | — |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` | The first configuration of the Telegram channel: copied into the channel once, later the channel is managed in **Admin → Channels** | — |
 | `TELEGRAM_API_URL` | Bot API | `https://api.telegram.org` |
 | `TG_TABLE_MAX_COLS` | Tables wider than this go to Telegram as a code block | `8` |
