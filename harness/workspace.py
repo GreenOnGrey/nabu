@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from .cases import CASES, plan, spec_inputs
+from .cases import CASES, plan, reference, spec_inputs
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / ".nabu-dev"
@@ -224,5 +224,6 @@ def materialize(task, manifest, directory, tools, baseline=False, patch=None):
     else:
         cases = plan(inputs)
     inputs["cases"] = cases
+    inputs["references"] = {case: reference(case) for case in cases}
     inputs["requirements"] = spec_inputs(manifest, cases)
     return {**inputs, "id": digest(inputs)}

@@ -23,7 +23,7 @@ The product code lives in three sibling repositories.
 | [`nabu-core`](../nabu-core) | Backend: one Go binary with the modes `api`, `worker`, `agent`, `relay`, `sandbox`, `migrate`, `cleaner`; the release image carries the Pi agent |
 | [`nabu-web`](../nabu-web) | Frontend: React single-page app (chat, memory, space, tasks, connections, administration) |
 | [`nabu-asr`](../nabu-asr) | Speech recognition: one image for the live lane (voice input, dictation) and the batch lane (meetings), Whisper and GigaAM |
-| `nabu` (this one) | Docs and the reusable deploy workflow (`deploy-component.yml`) |
+| `nabu` (this one) | Docs, local development harness and the reusable deploy workflow (`deploy-component.yml`) |
 
 As for Hammurapi, the charts `nabu-core`, `nabu-web`, `nabu-asr` and the deploy script `bin/nabu-deploy`
 live in `installer`, the repository of the stand.
@@ -35,7 +35,9 @@ The specifications are `FTR.NAB.CMN-0001` and `FTR.NAB.CMN-0002` (channels and a
 
 Start with [the local development guide](docs/development.md). The `./dev` command creates a pair of
 isolated branches for a change, runs checks against a snapshot and shows the results to the next
-developer or coding agent. See [the pilot results](docs/harness-evaluation.md) for what it detects.
+developer or coding agent. With [the local reader](docs/development.md#read-local-requirements),
+`./dev context` shows requirements and related QA alongside the selected checks.
+See [the pilot results](docs/harness-evaluation.md) for what it detects.
 
 ## Features
 

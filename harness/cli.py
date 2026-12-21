@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .cases import CASES, spec_root
 from .checks import Checks, environment, toolchain
+from .context import context, display_context
 from .replay import replay
 from .workspace import (PILOT, ROOT, STATE, Blocked, create, materialize, read_task,
                         source_id, task_path, write_json)
@@ -25,6 +26,7 @@ def arguments():
     sample.add_argument("--json", action="store_true")
     for command, help_text in [
         ("start", "create two isolated branches at local revisions"),
+        ("context", "show local requirements, linked QA and checks for this task"),
         ("check", "run the short loop with synthetic server events"),
         ("verify", "test production builds, including core event capture for queue changes"),
         ("resume", "show current coverage and the next step without running tests"),
@@ -34,6 +36,8 @@ def arguments():
         sub.add_argument("task", **({} if command == "start" else {"nargs": "?"}))
         if command != "diff":
             sub.add_argument("--json", action="store_true", help="machine-readable output")
+        if command == "context":
+            sub.add_argument("--focus", help="show a selected feature and QA or requirement first, e.g. FTR.NAB.CHAT-0004/QUE-10")
         if command == "start":
             sub.add_argument("--workspace", type=Path, default=ROOT.parent,
                              help="parent of the nabu-core and nabu-web clones")
@@ -159,6 +163,10 @@ def display(data, machine):
     if machine:
         print(json.dumps(data, indent=2))
         return
+    if "context" in data:
+        print(data["task"], data["goal"])
+        display_context(data["context"], Path(data["root"]))
+        return
     mode = data.get("mode", "")
     if data.get("baseline"):
         mode += " (baseline)"
@@ -187,6 +195,14 @@ def display(data, machine):
             print("  Read", ", ".join(CASES[case]["read"]))
             folder = spec_root(manifest) / CASES[case]["feature"]
             print("  Requirements", folder if folder.is_dir() else "unavailable locally")
+    for entry in data.get("summary", []):
+        if "unavailable" in entry:
+            print("  Context unavailable", entry["key"], entry["unavailable"])
+        else:
+            tech = " tech section " + entry["tech"] if entry["tech"] else ""
+            print(" ", entry["key"], ", ".join(entry["requirements"]), "·", ", ".join(entry["qa"]) + tech)
+    if data.get("summary"):
+        print("  Local excerpts", "./dev context", data["task"])
     for step in data.get("steps", []):
         detail = step.get("reason", "")
         if "observed" in step and not detail:
@@ -224,6 +240,7 @@ def main():
             cases = list(CASES) if args.case == "all" else [args.case]
             data = {"task": task.name, "manifest": manifest, "directory": str(task),
                     "tools": toolchain(environment(), pi=True),
+                    "summary": context(manifest, cases, brief=True),
                     "cases": cases, "status": "created", "next": f"./dev check {task.name} --baseline"}
         else:
             task = find_task(args.task)
@@ -237,7 +254,19 @@ def main():
                     with tempfile.TemporaryDirectory() as d:
                         materialize(task, read_task(task), Path(d), {}, patch=sys.stdout.buffer)
                     return 0
-                data = resume(task) if args.command == "resume" else run(task, args)
+                if args.command in {"context", "resume"}:
+                    data = resume(task)
+                    snap = data["snapshot"]
+                    manifest = snap["task"]
+                    cases = data["cases"]
+                    if args.command == "context":
+                        data = {"task": task.name, "goal": manifest.get("goal", ""), "cases": cases,
+                                "status": "available", "root": str(spec_root(manifest).parents[1]),
+                                "context": context(manifest, cases, args.focus, hashes=snap["requirements"])}
+                    else:
+                        data["summary"] = context(manifest, cases, brief=True, hashes=snap["requirements"])
+                else:
+                    data = run(task, args)
         display(data, args.json)
         return {"failed": 1, "blocked": 2, "stale": 3, "untested": 4}.get(data["status"], 0)
     except (Blocked, OSError, subprocess.TimeoutExpired, ValueError, KeyError) as exc:

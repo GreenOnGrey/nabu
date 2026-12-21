@@ -8,6 +8,8 @@ Read [the development guide](docs/development.md) before the first task. Run com
 Use `./dev resume <task>` for existing work or `./dev start <task> --case <audit|queue|dictation|all>`
 for a new local task. Edit only the printed copies. Read each component's `AGENTS.md` before editing it.
 Keep the goal and expected behavior explicit. Reproduce the baseline with `./dev check <task> --baseline`.
+Use `./dev context <task>` for local requirement text, related QA and coverage limits. Keep excerpts private.
+If edits widen coverage, repeat the baseline in the same mode before comparing results.
 
 Iterate with `./dev check <task>`. Run `./dev verify <task>` and inspect `./dev diff <task>` for review.
 Report skipped and blocked checks. Local results apply only to the named cases and the recorded snapshot.

@@ -11,6 +11,8 @@ On a case-insensitive disk at the pilot revisions, start with [the worked exampl
 
 ```sh
 ./dev start audit-timezone --case audit --goal "Display the profile time zone in the audit table"
+# Optional, with the local reader installed
+./dev context audit-timezone --focus FTR.NAB.CMN-0001/AUD-12
 ./dev check audit-timezone --baseline
 # Edit .nabu-dev/audit-timezone/nabu-web or .nabu-dev/audit-timezone/nabu-core.
 ./dev check audit-timezone
@@ -40,6 +42,32 @@ add its own observation and a failing example. This pilot covers exactly the sce
 The requested case is a lower bound. For example, an edit to `src/chat/adapter.tsx` adds
 queue and dictation together. A change to a workflow, permission check, schema or another
 unmapped feature still needs the checks and review specific to that change.
+
+## Read local requirements
+
+The optional context reader uses a trusted build of `speclint` with the `context` command.
+Keep `hammurapi-specs` next to the product repositories. Use the reader on PATH or build
+the sibling checkout into the ignored tools directory. The local binary takes precedence.
+
+```sh
+mkdir -p .nabu-dev/.tools
+go -C ../speclint build -o "$PWD/.nabu-dev/.tools/speclint" ./cmd/speclint
+./dev context audit-timezone
+./dev context queue-cancel --focus FTR.NAB.CHAT-0004/QUE-10 --json
+```
+
+The last example assumes a task named `queue-cancel` that includes queue checks.
+`--focus` accepts a feature key and local QA or requirement ID, including
+`FTR.NAB.CHAT-0004/R3`. It changes the reading order and the selected excerpts within
+that feature. Every selected case keeps its original checks. A related QA row can
+describe behavior beyond the pilot. Review the coverage limits and the component CI.
+
+`start` and `resume` show a short index when available. They still work without the reader
+or the private repository. Explicit `context` returns exit 2 if a lookup is blocked.
+It prints full requirements, related QA, the selected technical section for dictation,
+and file locations with inclusive line ranges and versions. Keep this output local,
+including JSON. It is never written to test reports. The reports record identifiers,
+paths and document hashes so a later edit invalidates the run.
 
 ## Tools and first run
 
