@@ -49,6 +49,25 @@ class ChecksTests(unittest.TestCase):
             self.assertFalse(self.runner.step("web.unit", self.root, ["npm"], lambda _: web_results(path)))
         self.assertEqual(outcome(self.runner.steps), "blocked")
 
+    def test_vitest_normalizes_temporary_symlinks_but_keeps_distinct_suite_paths(self):
+        for folder in ("before", "after"):
+            directory = self.root / folder
+            directory.mkdir()
+            alias = self.root / (folder + "-alias")
+            alias.symlink_to(directory.resolve(), target_is_directory=True)
+            path = alias / "vitest.json"
+            suites = [{"name": str(directory.resolve() / "web" / module / "page.test.ts"),
+                       "assertionResults": [{"fullName": "renders", "status": "passed"}]}
+                      for module in ("admin", "user")]
+            data = {"numTotalTests": 2, "numPassedTests": 2, "numFailedTests": 0,
+                    "numPendingTests": 0, "testResults": suites}
+            path.write_text(json.dumps(data))
+            self.assertEqual(web_results(path)["tests"], ["web/admin/page.test.ts:renders",
+                                                           "web/user/page.test.ts:renders"])
+            suites.pop()
+            path.write_text(json.dumps(data))
+            self.assertIn("blocked", web_results(path))
+
     def test_build_failure_precedes_missing_tests_but_offline_cache_is_blocked(self):
         for error, expected in [("undefined: id", "failed"),
                                 ("module lookup disabled by GOPROXY=off", "blocked")]:

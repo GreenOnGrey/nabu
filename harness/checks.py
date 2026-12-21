@@ -103,15 +103,25 @@ def go_results(output, required, strict=False):
 
 def web_results(path):
     data = json.loads(path.read_text())
+    # Vitest resolves system symlinks such as /var -> /private/var on macOS.
+    # Strip the disposable run root from both paths before comparing test IDs.
+    root = path.parent.resolve()
+    names = []
+    for suite in data["testResults"]:
+        filename = Path(suite["name"])
+        if filename.is_absolute():
+            filename = filename.resolve().relative_to(root)
+        names.extend(f"{filename}:{test['fullName']}" for test in suite["assertionResults"]
+                     if test["status"] in {"passed", "failed"})
     obs = {"passed": data["numPassedTests"], "failed": data["numFailedTests"],
-           "tests": sorted(suite.get("name", "").removeprefix(str(path.parent) + "/") + ":" + test["fullName"]
-                           for suite in data["testResults"] for test in suite["assertionResults"]
-                           if test["status"] in {"passed", "failed"}),
+           "tests": sorted(names),
            "skipped": data["numPendingTests"], "total": data["numTotalTests"],
            "failures": [test["fullName"] for suite in data["testResults"]
                         for test in suite["assertionResults"] if test["status"] == "failed"]}
     if not obs["total"]:
         obs["blocked"] = "Vitest ran no tests."
+    elif len(names) != obs["passed"] + obs["failed"]:
+        obs["blocked"] = "Vitest totals and named assertions disagree."
     elif obs["passed"] != obs["total"] and not obs["failed"]:
         obs["blocked"] = "Vitest skipped tests."
     return obs
