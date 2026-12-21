@@ -2,10 +2,21 @@
 
 Guide for coding agents and developers working in this repository.
 
+## Developing Nabu
+
+Read [the development guide](docs/development.md) before the first task. Run commands here.
+Use `./dev resume <task>` for existing work or `./dev start <task> --case <audit|queue|dictation|all>`
+for a new local task. Edit only the printed copies. Read each component's `AGENTS.md` before editing it.
+Keep the goal and expected behavior explicit. Reproduce the baseline with `./dev check <task> --baseline`.
+
+Iterate with `./dev check <task>`. Run `./dev verify <task>` and inspect `./dev diff <task>` for review.
+Report skipped and blocked checks. Local results apply only to the named cases and the recorded snapshot.
+Follow the affected components' own CI and release rules. A passing run grants no publishing authority.
+
 ## Workspace
 
 Nabu is four repositories checked out side by side: `nabu-core` (Go backend), `nabu-web` (SPA),
-`nabu` (this one: public docs and the reusable deploy workflow) and `nabu-asr` (speech recognition
+`nabu` (public docs, the development harness and the reusable deploy workflow) and `nabu-asr` (speech recognition
 service: Whisper and GigaAM, live and batch lanes). As with Hammurapi, the charts
 `nabu-core`/`nabu-web`/`nabu-asr` and the deploy script `bin/nabu-deploy` live in `installer`, the
 repository of the stand. The specification is `hammurapi-specs/specs/NAB/CMN/FTR.NAB.CMN-0001/`.
@@ -18,9 +29,10 @@ repository of the stand. The specification is `hammurapi-specs/specs/NAB/CMN/FTR
 
 ```text
 README.md, nabu.jpg      overview with the banner
+dev, harness/, tests/    local development CLI, acceptance probes and self-tests
 docs/                    deployment, configuration (every variable of nabu-core), connecting Hammurapi
 .github/workflows/deploy-component.yml   reusable deploy called by nabu-core, nabu-web and nabu-asr releases
-.github/workflows/checks.yml             actionlint and the payload of the deploy
+.github/workflows/checks.yml             harness tests, actionlint and the payload of the deploy
 .github/actionlint.yaml                  checks of the deploy are called through check (SC2317/SC2329)
 ```
 

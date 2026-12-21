@@ -1,4 +1,4 @@
-# Checks on every PR: actionlint and the rollout payload. Nabu charts and
+# Check the local development harness, actionlint and the rollout payload. Nabu charts and
 # bin/nabu-deploy live in installer and are checked there.
 name: checks
 on:
@@ -8,6 +8,17 @@ on:
 permissions: { contents: read }
 
 jobs:
+  harness:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Harness tests with temporary Git repositories
+        run: |
+          ./dev --help
+          node --check harness/probes/browser.mjs
+          python3 -B -m unittest discover -s tests -v
+
   actionlint:
     runs-on: ubuntu-24.04
     steps:

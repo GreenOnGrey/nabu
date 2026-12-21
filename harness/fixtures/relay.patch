@@ -1,0 +1,16 @@
+diff --git a/internal/itest/run_check_test.go b/internal/itest/run_check_test.go
+index c84d7b8..52e8be3 100644
+--- a/internal/itest/run_check_test.go
++++ b/internal/itest/run_check_test.go
+@@ -159,0 +160,11 @@ func TestRunCheckWithPi(t *testing.T) {
++		// The fake relay must be visible to Sandboxes.waitStart too.
++		connections := &space.RelayStore{Pool: pool}
++		wsID := services.WorkspaceID(id)
++		if err := connections.Register(ctx, wsID, "sandbox", "test-relay"); err != nil {
++			t.Fatal(err)
++		}
++		defer func() {
++			if err := connections.Unregister(ctx, wsID, "test-relay"); err != nil {
++				t.Error(err)
++			}
++		}()

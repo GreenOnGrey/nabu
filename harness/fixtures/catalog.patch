@@ -1,0 +1,13 @@
+diff --git a/src/pages/admin/Catalog.tsx b/src/pages/admin/Catalog.tsx
+index 621f8d7..ecf30cf 100644
+--- a/src/pages/admin/Catalog.tsx
++++ b/src/pages/admin/Catalog.tsx
+@@ -9,3 +9,3 @@ import { intlLocale } from "../../lib/i18n";
+ import { Icon, Modal, Switch, useToast } from "@green-on-grey/ui-kit";
+-import { ToolsBlock, type ToolsValue } from "./CatalogTools";
++import { ToolsBlock, type ToolsValue } from "./CatalogToolsPanel";
+ import { actionResult, allowedCount, allowedOf, bytesToMb, DEFAULT_FILE_MAX_BYTES, DEFAULT_RESULT_MAX_BYTES, mbToBytes, readOnlyPreset, type ToolChoice } from "./catalogTools";
+diff --git a/src/pages/admin/CatalogTools.tsx b/src/pages/admin/CatalogToolsPanel.tsx
+similarity index 100%
+rename from src/pages/admin/CatalogTools.tsx
+rename to src/pages/admin/CatalogToolsPanel.tsx

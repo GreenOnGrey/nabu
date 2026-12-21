@@ -15,8 +15,8 @@ as [Hammurapi](../hammurapi): a product starts a run, Nabu executes it with the 
 streams the events back. Administrators choose the models, the harness, the catalog and the clients,
 and see usage and an audit trail of every tool call.
 
-This repository holds the **documentation and the reusable deploy workflow**. The code lives in two
-sibling repositories:
+This repository holds the **documentation, development harness and reusable deploy workflow**.
+The product code lives in three sibling repositories.
 
 | Repository | What it is |
 | --- | --- |
@@ -30,6 +30,12 @@ live in `installer`, the repository of the stand.
 
 The specifications are `FTR.NAB.CMN-0001` and `FTR.NAB.CMN-0002` (channels and accounts) in
 [`hammurapi-specs`](../hammurapi-specs/specs/NAB/CMN).
+
+## Developing Nabu
+
+Start with [the local development guide](docs/development.md). The `./dev` command creates a pair of
+isolated branches for a change, runs checks against a snapshot and shows the results to the next
+developer or coding agent. See [the pilot results](docs/harness-evaluation.md) for what it detects.
 
 ## Features
 
