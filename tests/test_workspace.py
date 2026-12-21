@@ -190,6 +190,48 @@ class WorkspaceTests(unittest.TestCase):
         cli.compare(self.task, report)
         self.assertNotIn("comparison", report)
 
+    def test_infrastructure_failure_cannot_mask_an_empty_baseline(self):
+        def red(runner, cases, full, tools):
+            runner.steps.extend([{"name": "web.unit", "status": "blocked"},
+                                 {"name": "probe.red", "status": "failed"}])
+            return "failed"
+        self.args.baseline = True
+        with patch.object(Checks, "run", red):
+            cli.run(self.task, self.args)
+        self.args.baseline = False
+        with patch.object(Checks, "run", return_value="passed"):
+            result = cli.run(self.task, self.args)
+        self.assertNotIn("comparison", result)
+        self.assertIn("web.unit", result["comparisonHint"])
+        self.assertEqual(cli.resume(self.task)["workflow"]["stage"], "incomplete")
+
+    def test_review_uses_matching_history_and_network_mode(self):
+        self.args.baseline = True
+        with patch.object(Checks, "run", return_value="passed"):
+            cli.run(self.task, self.args)
+            self.args.baseline = False
+            self.args.online = True
+            result = cli.run(self.task, self.args)
+            self.assertNotIn("comparison", result)
+            self.assertIn("--online", result["comparisonHint"])
+            self.args.online = False
+            result = cli.run(self.task, self.args)
+            self.assertIn("comparison", result)
+            self.assertEqual(cli.resume(self.task)["status"], "passed")
+            self.args.baseline = True
+            cli.run(self.task, self.args)
+            self.assertEqual(cli.resume(self.task)["status"], "stale")
+
+    def test_explicit_code_only_task_avoids_private_inputs(self):
+        folder = self.task.parent / "without"
+        manifest = create(folder, self.root, "audit", "test", {}, specs=False)
+        with patch("harness.workspace.spec_inputs", side_effect=AssertionError), \
+                patch("harness.context.lookup", side_effect=AssertionError):
+            self.assertFalse(cli.current(folder)["requirements"])
+            self.assertEqual(cli.context(manifest, ["audit"], brief=True), [])
+            with self.assertRaises(Blocked):
+                cli.context(manifest, ["audit"])
+
     def test_baseline_follows_wider_coverage_without_using_candidate_bytes(self):
         workspace.write_json(self.task / "task.json", {**self.manifest, "case": "queue"})
         def observe(runner, cases, full, tools):

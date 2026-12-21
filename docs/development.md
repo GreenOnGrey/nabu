@@ -4,6 +4,9 @@ Use the same commands from a terminal, Codex or Claude Code. The harness lives h
 `nabu`. It tests a pair of local `nabu-web` and `nabu-core` clones. The deployed agent
 and its permissions are unchanged.
 
+See [the workflow](workflow.md) for installing skills, plans, independent examples,
+the required spec tools when a local spec clone is present and review decisions.
+
 ## Start a change
 
 Run from the root of this repository, with the two product repositories alongside it.
@@ -112,7 +115,7 @@ npm install --prefix .nabu-dev/.tools/pi --ignore-scripts --no-audit --no-fund "
   The baseline uses the current diff to select cases and the original commits to run them.
   A compatible baseline gives a per-step comparison. An existing
   failure still fails the candidate if it persists.
-- `diff` prints both review patches relative to the pinned commits. The temporary Git
+- `diff` prints all review patches relative to the pinned commits. The temporary Git
   index and object store include committed work, staged edits, working edits, additions,
   removals and executable bits. If a staged file was edited again, the working bytes win.
   Ignored untracked files stay out. Links and common credential files are refused.
@@ -165,4 +168,5 @@ Keep the entry point small. Register affected paths and expectations in
 [probes](../harness/probes/), and add known-good and known-bad inputs in
 [replay](../harness/replay.py). Keep the runner and probes outside the product snapshots.
 Run `python3 -B -m unittest discover -s tests -v` and `./dev replay`. The repository
-workflow runs the offline self-tests. Paired product runs are local in this pilot.
+workflow runs the offline self-tests. You can also dispatch [paired verification](../.github/workflows/verify-components.yml)
+on two explicitly reviewed component commits.

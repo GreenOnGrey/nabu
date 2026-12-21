@@ -27,11 +27,13 @@ class ContextTests(unittest.TestCase):
     def test_focus_orders_cases_without_narrowing_them(self, reader):
         focus = "FTR.NAB.CHAT-0004/QUE-09"
         results = context(self.task, self.cases, focus)
-        self.assertEqual([entry["case"] for entry in results], ["queue", "audit", "dictation"])
+        self.assertEqual([entry["case"] for entry in results], [focus, "audit", "dictation", "queue"])
+        self.assertEqual(results[-1]["key"], reference("queue"))
+        self.assertEqual(results[0]["checks"], [])
         self.assertEqual(results[0]["qa"][0]["id"], "QUE-09")
         self.assertEqual(results[0]["key"], focus)
         self.assertEqual(self.cases, sorted(CASES))
-        self.assertEqual(reader.call_args_list[0].args, (Path("/local/hammurapi-specs"), "queue", focus))
+        self.assertEqual(reader.call_args_list[0].args, (Path("/local/hammurapi-specs"), focus, focus))
         for unknown in ["QUE-09", "FTR.NAB.CHAT-0007/QUE-09", "FTR.NAB.CHAT-0004/"]:
             with self.assertRaises(Blocked):
                 context(self.task, ["queue"], unknown)

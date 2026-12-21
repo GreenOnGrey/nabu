@@ -17,36 +17,46 @@ def lookup(root, case, key):
     if not root.is_dir():
         raise Blocked(f"Missing local specification repository at {root}.")
     cmd = [binary, "context", "-root", root]
-    if "tech" in CASES[case]:
+    if "tech" in CASES.get(case, {}):
         cmd += ["-tech", CASES[case]["tech"]]
     result = subprocess.run([*cmd, key], capture_output=True, timeout=15, text=True, env=environment())
     if result.returncode:
         raise Blocked(f"{key}: {result.stderr.strip() or 'speclint context failed'}")
     data = json.loads(result.stdout)
     if (data["feature"] + "/" + data["focus"] != key or not data["requirements"] or
-            ("tech" in CASES[case] and data["tech"]["id"] != CASES[case]["tech"])):
+            ("tech" in CASES.get(case, {}) and data["tech"]["id"] != CASES[case]["tech"])):
         raise Blocked(f"Unexpected speclint response for {key}.")
     return data
 
 
-def context(task, cases, focus=None, *, brief=False, hashes=None):
+def context(task, cases, focus=None, *, brief=False, hashes=None, refs=()):
     """Focus changes presentation only. Include every selected case."""
+    if task.get("noSpecs"):
+        if brief:
+            return []
+        raise Blocked("Specifications disabled for this task.")
     keys = {case: reference(case) for case in cases}
+    for ref in refs:
+        if ref not in keys.values():
+            keys[ref] = ref
     if focus:
         feature, _, item = focus.partition("/")
-        first = next((name for name in cases if Path(CASES[name]["feature"]).name == feature), None)
+        first = next((name for name, key in keys.items() if key == focus), None)
+        if not first and any(key.split("/")[0] == feature for key in keys.values()):
+            first = focus
         if not first or not item:
             raise Blocked("Use a qualified focus from this task, for example " + next(iter(keys.values())))
         keys = {first: focus, **{case: key for case, key in keys.items() if case != first}}
     root = spec_root(task).parents[1]
     result = []
     for case, key in keys.items():
-        spec = CASES[case]
+        spec = CASES.get(case, {"expect": "Plan reference", "read": [], "checks": [],
+                                "limit": "Check the plan and independent acceptance evidence."})
         entry = {"case": case, "key": key}
         result.append(entry)
         try:
             data = lookup(root, case, key)
-            if hashes is not None:
+            if hashes is not None and case in CASES:
                 for area, source in data["sources"].items():
                     if hashes[case].get(area + "/spec.md") != source["sha256"]:
                         raise Blocked("Specification changed while reading " + key + ". Retry.")

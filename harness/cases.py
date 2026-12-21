@@ -1,5 +1,6 @@
 """Public entry points for the behaviors this pilot can independently observe."""
 import hashlib
+import re
 from fnmatch import fnmatchcase
 from pathlib import Path
 
@@ -48,6 +49,8 @@ def plan(snapshot):
     if requested != "all" and requested not in CASES:
         raise ValueError(f"Unknown scenario {requested}.")
     selected = set(CASES) if requested == "all" else {requested}
+    selected.update(r["check"] for r in snapshot.get("acceptance", {}).get("criteria", [])
+                    if r["check"] in CASES)
     if "pi" in snapshot.get("tools", {}):
         selected.add("queue")
     for repo, info in snapshot["repos"].items():
@@ -59,12 +62,38 @@ def plan(snapshot):
 
 
 def spec_root(task):
-    return Path(task["workspace"]) / "hammurapi-specs/specs/NAB"
+    return Path(task.get("specWorkspace", task["workspace"])) / "hammurapi-specs/specs/NAB"
 
 
 def reference(case):
     spec = CASES[case]
     return Path(spec["feature"]).name + "/" + spec["focus"]
+
+
+def search(root, query, limit=5):
+    """Rank title and product matches. Never silently resolve ambiguous terms."""
+    words = set(re.findall(r"[a-zа-яё0-9]+", query.lower()))
+    terms = {w[:6] for w in words if len(w) >= 4}
+    hints = {"queue": ("очеред", "отмен", "queue", "queued"),
+             "audit": ("аудит", "audit", "timezone"),
+             "dictation": ("диктов", "dictat", "voice")}
+    scores = []
+    for path in sorted(root.glob("*/FTR.*/product/spec.md")):
+        if path.is_symlink() or path.resolve() != path.absolute():
+            continue
+        doc = path.read_text()
+        key = path.parents[1].name
+        title = next((line[2:] for line in doc.splitlines() if line.startswith("# ")), key)
+        case = next((k for k in CASES if key == Path(CASES[k]["feature"]).name), None)
+        score = sum(5 if t in title.lower() else int(t in doc.lower()) for t in terms)
+        if key.lower() in query.lower():
+            score += 100
+        if case and any(t in query.lower() for t in hints[case]):
+            score += 10
+        if score:
+            scores.append({"feature": key, "title": title, "case": case, "score": score,
+                           "path": str(path)})
+    return sorted(scores, key=lambda row: -row["score"])[:limit]
 
 
 def spec_inputs(task, cases):

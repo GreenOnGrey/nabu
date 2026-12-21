@@ -1,5 +1,6 @@
 """Create local task branches and materialize the exact bytes under review."""
 import hashlib
+import io
 import json
 import os
 import re
@@ -10,10 +11,13 @@ import tempfile
 from pathlib import Path
 
 from .cases import CASES, plan, reference, spec_inputs
+from . import workflow
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / ".nabu-dev"
 REPOS = ("nabu-core", "nabu-web")
+SPECS = "hammurapi-specs"
+OPTIONAL = ("nabu-asr", "ui-kit", "installer", "nabu-plugin-dashboards", "nabu-plugin-memory")
 PILOT = {
     "nabu-core": "d9be89797c48aca2b169695919b8be947a90cbce",
     "nabu-web": "0fd292fba48d8183c0f3484d927a070faedf586a",
@@ -62,11 +66,18 @@ def task_path(name):
     return path
 
 
-def create(task, workspace, case, goal, refs, pilot=False):
+def create(task, workspace, case, goal, refs, pilot=False, *, include=(), specs=True, kind="refactor"):
     # Local clones isolate refs, indexes, objects and working files. Never copy
     # a developer's uncommitted changes or operate on a configured remote.
     bases = {}
-    for repo in REPOS:
+    if set(include) - set(OPTIONAL) or kind not in workflow.KINDS:
+        raise Blocked("Unsupported repository or task kind.")
+    names = [*REPOS, *sorted(set(include))]
+    if specs and (workspace / SPECS / ".git").exists():
+        names.append(SPECS)
+    if kind == "feature" and SPECS not in names:
+        raise Blocked("New behavior requires a local specification checkout.")
+    for repo in names:
         src = workspace / repo
         if not (src / ".git").exists():
             raise Blocked(f"Missing {src}. Set --workspace to the parent of both clones.")
@@ -79,7 +90,7 @@ def create(task, workspace, case, goal, refs, pilot=False):
                 "--", str(workspace / repo), repo)
             git(dest, "switch", "--quiet", "-c", "feature/" + task.name, sha)
             git(dest, "remote", "remove", "origin")
-            if pilot:
+            if pilot and repo in REPOS:
                 if sha != PILOT[repo]:
                     raise Blocked(f"The pilot patch requires {PILOT[repo]}.")
                 if repo == "nabu-core":
@@ -87,7 +98,12 @@ def create(task, workspace, case, goal, refs, pilot=False):
                 else:
                     git(dest, "apply", str(FIXTURES / "catalog.patch"))
         manifest = {"schema": 1, "goal": goal, "case": case, "bases": bases,
-                    "workspace": str(workspace), "pilot": pilot}
+                    "workspace": str(workspace), "pilot": pilot, "kind": kind,
+                    "tracking": [name for name in names if refs.get(name, "HEAD") == "HEAD"]}
+        if SPECS in names:
+            manifest["specWorkspace"] = str(task)
+        elif not specs:
+            manifest["noSpecs"] = True
         write_json(task / "task.json", manifest)
         return manifest
     except BaseException:
@@ -102,10 +118,16 @@ def read_task(task):
     data = json.loads((task / "task.json").read_text())
     if (not isinstance(data, dict) or data.get("schema") != 1 or
             data.get("case") not in ("all", *CASES) or not isinstance(data.get("workspace"), str) or
-            not isinstance(data.get("bases"), dict) or set(data["bases"]) != set(REPOS) or
+            not isinstance(data.get("bases"), dict) or
+            not set(REPOS) <= set(data["bases"]) <= {*REPOS, SPECS, *OPTIONAL} or
+            data.get("kind", "refactor") not in workflow.KINDS or
+            not isinstance(data.get("tracking", []), list) or
+            not all(n in data["bases"] for n in data.get("tracking", [])) or
             not all(isinstance(s, str) and re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", s)
                     for s in data["bases"].values())):
         raise Blocked("Unknown task format. Start a new task.")
+    if SPECS in data["bases"]:
+        data["specWorkspace"] = str(task)
     return data
 
 
@@ -118,6 +140,10 @@ def policy_id():
 
 
 def check_file(path, name, content):
+    # These tests deliberately use short, literal dummy PEM values.
+    if name in {"installer/tests/unit/products.bats", "nabu-plugin-memory/internal/plugin/mask_test.go"}:
+        content = content.replace(br"-----BEGIN PRIVATE KEY-----\nAAA\nBBB\n-----END PRIVATE KEY-----", b"")
+        content = content.replace(br"-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----", b"")
     if (path.name in {".npmrc", ".netrc", "id_rsa", "id_ed25519"} or
             path.name.startswith(".env") or path.suffix in {".key", ".p12", ".pfx"} or
             re.search(rb"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----", content)):
@@ -130,6 +156,8 @@ def copy_working_tree(repo, dest):
     paths = git(repo, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
     for raw in sorted(set(paths.split(b"\0")) - {b""}):
         name = os.fsdecode(raw)
+        if repo.name == "nabu-plugin-memory" and name.startswith("web/node_modules/"):
+            continue
         src = repo / name
         if src.resolve() != src or src.is_symlink() or not src.is_relative_to(repo):
             raise Blocked(f"Unsupported symlink in {repo.name}/{name}.")
@@ -170,11 +198,20 @@ def snapshot(repo, base, dest, baseline=False, patch=False):
             return git(dest, "-c", "core.autocrlf=false", *args, extra=env)
 
         staged("read-tree", base)
+        # This plugin checks in generated npm links. Never follow or execute them.
+        # Keep the original index entries for diff, and reinstall from the lock.
+        vendored = repo.name == "nabu-plugin-memory"
+        if vendored:
+            if not baseline and git(repo, "diff", "--name-only", base, "--", "web/node_modules"):
+                raise Blocked("Changes to vendored web/node_modules cannot be verified.")
+            staged("rm", "-r", "--cached", "--ignore-unmatch", "--", "web/node_modules")
         if baseline:
             staged("checkout-index", "--all")
         else:
             copy_working_tree(repo, dest)
             staged("add", "--all", "--force", "--", ".")
+        if vendored:
+            staged("reset", "-q", base, "--", "web/node_modules")
         tree = staged("write-tree").decode().strip()
         paths = staged("diff", "--cached", "--name-only", "--no-renames", "-z", base, "--")
         if patch:
@@ -190,7 +227,8 @@ def source_id(root, *, baseline=False, built=False):
         raise Blocked(f"Missing export for {root.name}.")
     for folder, dirs, names in os.walk(root):
         here = Path(folder)
-        if built and root.name == "nabu-web" and here == root:
+        web = root / "web" if root.name.startswith("nabu-plugin-") else root
+        if built and here == web and (root.name in {"nabu-web", "ui-kit"} or web != root):
             dirs[:] = [d for d in dirs if d not in {"node_modules", "dist"}]
             names = [name for name in names if name != "tsconfig.tsbuildinfo"]
         if any((here / d).is_symlink() for d in dirs):
@@ -208,22 +246,69 @@ def source_id(root, *, baseline=False, built=False):
 
 def materialize(task, manifest, directory, tools, baseline=False, patch=None):
     repos = {}
-    for name in REPOS:
+    for name in manifest["bases"]:
         if patch is not None:
             patch.write(f"### {name}\n".encode())
         repos[name] = snapshot(task / name, manifest["bases"][name], directory / name,
                                baseline, patch)
     inputs = {"task": manifest, "repos": repos, "policy": policy_id(), "tools": tools}
+    inputs["acceptance"] = workflow.contract(task)
+    inputs["drift"] = {}
+    for name in manifest.get("tracking", []):
+        source = Path(manifest["workspace"]) / name
+        sha = revision(source) if (source / ".git").exists() else "missing"
+        if sha != manifest["bases"][name]:
+            inputs["drift"][name] = sha
     if baseline and manifest["case"] != "all":
         # Select checks from the current diff, but run them on the pinned bytes.
         # The baseline identity depends on coverage, never on candidate bytes.
         with tempfile.TemporaryDirectory() as work:
             candidate = {name: snapshot(task / name, manifest["bases"][name], Path(work) / name)
-                         for name in REPOS}
+                         for name in manifest["bases"]}
         cases = plan({**inputs, "repos": candidate})
     else:
         cases = plan(inputs)
     inputs["cases"] = cases
     inputs["references"] = {case: reference(case) for case in cases}
-    inputs["requirements"] = spec_inputs(manifest, cases)
+    inputs["requirements"] = {} if manifest.get("noSpecs") else spec_inputs(manifest, cases)
+    if SPECS in repos:
+        tools = STATE / ".tools"
+        inputs["readers"] = {p.name: workflow.sha(p.read_bytes()) for p in tools.glob("speclint*") if p.is_file()}
+        inputs["specProposal"] = source_id_from_task(task, manifest) if baseline else repos[SPECS]["bytes"]
     return {**inputs, "id": digest(inputs)}
+
+
+def source_id_from_task(task, manifest):
+    with tempfile.TemporaryDirectory() as tmp:
+        return snapshot(task / SPECS, manifest["bases"][SPECS], Path(tmp) / SPECS)["bytes"]
+
+
+def refresh(task, destination):
+    """Reapply reviewed bytes on current local heads. Preserve the old task even on conflict."""
+    data = read_task(task)
+    refs = {k: v for k, v in data["bases"].items() if k not in data.get("tracking", [])}
+    updated = create(destination, Path(data["workspace"]), data["case"], data["goal"], refs,
+                     include=set(data["bases"]) & set(OPTIONAL), specs=SPECS in data["bases"],
+                     kind=data.get("kind", "refactor"))
+    try:
+        for name, base in data["bases"].items():
+            buf = io.BytesIO()
+            with tempfile.TemporaryDirectory() as tmp:
+                snapshot(task / name, base, Path(tmp) / name, patch=buf)
+                if buf.tell():
+                    patch = Path(tmp) / "changes.patch"
+                    patch.write_bytes(buf.getvalue())
+                    git(destination / name, "apply", "--3way", "--index", str(patch))
+        if (task / "plan.json").is_file():
+            write_json(destination / "plan.json", workflow.load_plan(task))
+            for key, fingerprint in workflow.contract(task)["probes"].items():
+                if fingerprint:
+                    (destination / "acceptance").mkdir(exist_ok=True)
+                    shutil.copyfile(task / "acceptance" / (key + ".py"), destination / "acceptance" / (key + ".py"))
+        for name in workflow.contract(task)["visual"]:
+            (destination / "visual").mkdir(exist_ok=True)
+            shutil.copyfile(task / "visual" / name, destination / "visual" / name)
+        return updated
+    except BaseException:
+        shutil.rmtree(destination)
+        raise

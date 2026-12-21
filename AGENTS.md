@@ -5,6 +5,8 @@ Guide for coding agents and developers working in this repository.
 ## Developing Nabu
 
 Read [the development guide](docs/development.md) before the first task. Run commands here.
+For multi-step changes follow [the workflow](docs/workflow.md). Use `nabu-task` to coordinate
+exploration, proposal, plan, implementation, verification and independent review.
 Use `./dev resume <task>` for existing work or `./dev start <task> --case <audit|queue|dictation|all>`
 for a new local task. Edit only the printed copies. Read each component's `AGENTS.md` before editing it.
 Keep the goal and expected behavior explicit. Reproduce the baseline with `./dev check <task> --baseline`.

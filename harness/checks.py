@@ -75,6 +75,8 @@ def go_results(output, required, strict=False):
     tests = [r for r in rows if r.get("Test")]
     passed = {(r["Package"], r["Test"]) for r in tests if r["Action"] == "pass"}
     result = {"passed": sum(r["Action"] == "pass" for r in tests),
+              "tests": sorted({r["Package"] + "." + r["Test"] for r in tests
+                               if r["Action"] in {"pass", "fail"}}),
               "skipped": [r["Package"] + "." + r["Test"] for r in tests if r["Action"] == "skip"],
               "failed": [r["Package"] + "." + r["Test"] for r in tests if r["Action"] == "fail"]}
     # A compiler error prevents the package's tests from starting. Keep that
@@ -102,6 +104,9 @@ def go_results(output, required, strict=False):
 def web_results(path):
     data = json.loads(path.read_text())
     obs = {"passed": data["numPassedTests"], "failed": data["numFailedTests"],
+           "tests": sorted(suite.get("name", "").removeprefix(str(path.parent) + "/") + ":" + test["fullName"]
+                           for suite in data["testResults"] for test in suite["assertionResults"]
+                           if test["status"] in {"passed", "failed"}),
            "skipped": data["numPendingTests"], "total": data["numTotalTests"],
            "failures": [test["fullName"] for suite in data["testResults"]
                         for test in suite["assertionResults"] if test["status"] == "failed"]}
@@ -113,8 +118,9 @@ def web_results(path):
 
 
 def web_build(output):
-    if "TS1261" in output and "CatalogTools" in output:
-        return {"reason": "TS1261. CatalogTools.tsx collides with catalogTools.ts on this filesystem."}
+    for code in ("TS1261", "TS1149"):
+        if code in output and "CatalogTools" in output:
+            return {"reason": f"{code}. CatalogTools.tsx collides with catalogTools.ts on this filesystem."}
     return {}
 
 
