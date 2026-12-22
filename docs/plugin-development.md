@@ -73,6 +73,10 @@ federation({
 
 The host provides those singletons; the manifest `ui.uiKit` is the minimum kit version. A plugin built against an older minor of the same major loads on a newer host and uses the host singleton; a different major or a plugin that requires a newer minor than the host is not loaded and the admin shows the incompatibility. In Module Federation use the range `^<uiKit>` for `@green-on-grey/ui-kit`. Static files live at `/plugins/<id>/ui/*` and `ui.entry` points to `remoteEntry.js`. Use `@green-on-grey/ui-kit` components and tokens; do not restyle kit classes. CI of the plugin runs `ui-kit-check`. The plugin UI uses the i18next instance of the host: menu label keys (`nav.<plugin>`, `admin.<...>.title`) live in the five locales of Nabu (`nabu-web/locales/*.json`); the screen strings of a plugin travel in its own UI bundle for the same five languages (`en`, `ru`, `de`, `es`, `zh`) and are added with `i18n.addResourceBundle`.
 
+## Agent prompt
+
+A plugin may declare `agentPrompt` in its manifest. While the plugin is enabled and granted to the user, the core adds this instruction to the system prompt of the user's personal agent in every chat channel (web, messengers, tasks). The prompt is part of the persona hash, so a new session picks it up, and an already open session gets the active plugin prompts with the next turn; disabling the plugin or revoking the grant removes them. Keep it short and specific — tell the agent when to use the plugin's tools, for example to create a live chart card instead of a static image. The limit is 8 KiB.
+
 ## MCP tools
 
 The plugin serves an MCP Streamable HTTP JSON-RPC endpoint at `mcp.url` (`tools/list`, `tools/call`). The core aggregates the tools of enabled plugins granted to the user; every call is checked again and written to the unified audit (`agent_kind = plugin`). Use prefixed names `mcp__<plugin>__<tool>` for new plugins; a name collision rejects the second plugin.
