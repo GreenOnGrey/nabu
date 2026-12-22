@@ -71,7 +71,13 @@ federation({
 });
 ```
 
-The host provides those singletons; the manifest `ui.uiKit` is the minimum kit version. A plugin built against an older minor of the same major loads on a newer host and uses the host singleton; a different major or a plugin that requires a newer minor than the host is not loaded and the admin shows the incompatibility. In Module Federation use the range `^<uiKit>` for `@green-on-grey/ui-kit`. Static files live at `/plugins/<id>/ui/*` and `ui.entry` points to `remoteEntry.js`. Use `@green-on-grey/ui-kit` components and tokens; do not restyle kit classes. CI of the plugin runs `ui-kit-check`. The plugin UI uses the i18next instance of the host: menu label keys (`nav.<plugin>`, `admin.<...>.title`) live in the five locales of Nabu (`nabu-web/locales/*.json`); the screen strings of a plugin travel in its own UI bundle for the same five languages (`en`, `ru`, `de`, `es`, `zh`) and are added with `i18n.addResourceBundle`.
+The host provides those singletons; the manifest `ui.uiKit` is the minimum kit version. A plugin built against an older minor of the same major loads on a newer host and uses the host singleton; a different major or a plugin that requires a newer minor than the host is not loaded and the admin shows the incompatibility. In Module Federation use the range `^<uiKit>` for `@green-on-grey/ui-kit`. Static files live at `/plugins/<id>/ui/*` and `ui.entry` points to `remoteEntry.js`.
+
+Use explicit update and cache handling for the plugin UI:
+
+- the core registry exposes `revision` (a short hash of the manifest) in `GET /api/v1/config`; the admin can call `POST /admin/api/v1/plugins/<id>/refresh` to re-read `/plugin/manifest` of a running plugin without restarting the core or deploying an image;
+- `nabu-web` loads `remoteEntry.js?v=<version>&r=<revision>` and gives each version/revision a unique Module Federation remote name; a failed load is retried once with a cache-busting parameter, and the error screen offers Retry;
+- serve `remoteEntry.js`, `index.html` and `/plugin/manifest` with `Cache-Control: no-cache, no-store, must-revalidate` and hashed `/assets/*` with `public, max-age=31536000, immutable`; this prevents a new host bundle from running against a stale plugin entry. Use `@green-on-grey/ui-kit` components and tokens; do not restyle kit classes. CI of the plugin runs `ui-kit-check`. The plugin UI uses the i18next instance of the host: menu label keys (`nav.<plugin>`, `admin.<...>.title`) live in the five locales of Nabu (`nabu-web/locales/*.json`); the screen strings of a plugin travel in its own UI bundle for the same five languages (`en`, `ru`, `de`, `es`, `zh`) and are added with `i18n.addResourceBundle`.
 
 ## Agent prompt
 
