@@ -39,7 +39,7 @@ The plugin serves `GET /plugin/manifest`:
 }
 ```
 
-`id` is a DNS label. `apiVersion` must have major version `1`. UI sections always use the generic host routes `/plugins/<id>` and `/admin/plugins/<id>`; absolute paths outside `/plugins/...` are rejected. `uiKit` must match the host version.
+`id` is a DNS label. `apiVersion` must have major version `1`. UI sections always use the generic host routes `/plugins/<id>` and `/admin/plugins/<id>`; absolute paths outside `/plugins/...` are rejected. `uiKit` is the minimum `@green-on-grey/ui-kit` version the plugin was built against: the host accepts it when the major matches and the host minor is not lower; a plugin may lag behind the host within one major, and patch versions are ignored.
 
 ## Host API
 
@@ -71,7 +71,7 @@ federation({
 });
 ```
 
-The host provides those singletons; the manifest `ui.uiKit` must have the same major.minor as the host kit, otherwise the section is not loaded and the admin shows the incompatibility. Static files live at `/plugins/<id>/ui/*` and `ui.entry` points to `remoteEntry.js`. Use `@green-on-grey/ui-kit` components and tokens; do not restyle kit classes. CI of the plugin runs `ui-kit-check`. The plugin UI uses the i18next instance of the host: menu label keys (`nav.<plugin>`, `admin.<...>.title`) live in the five locales of Nabu (`nabu-web/locales/*.json`); the screen strings of a plugin travel in its own UI bundle for the same five languages (`en`, `ru`, `de`, `es`, `zh`) and are added with `i18n.addResourceBundle`.
+The host provides those singletons; the manifest `ui.uiKit` is the minimum kit version. A plugin built against an older minor of the same major loads on a newer host and uses the host singleton; a different major or a plugin that requires a newer minor than the host is not loaded and the admin shows the incompatibility. In Module Federation use the range `^<uiKit>` for `@green-on-grey/ui-kit`. Static files live at `/plugins/<id>/ui/*` and `ui.entry` points to `remoteEntry.js`. Use `@green-on-grey/ui-kit` components and tokens; do not restyle kit classes. CI of the plugin runs `ui-kit-check`. The plugin UI uses the i18next instance of the host: menu label keys (`nav.<plugin>`, `admin.<...>.title`) live in the five locales of Nabu (`nabu-web/locales/*.json`); the screen strings of a plugin travel in its own UI bundle for the same five languages (`en`, `ru`, `de`, `es`, `zh`) and are added with `i18n.addResourceBundle`.
 
 ## MCP tools
 
