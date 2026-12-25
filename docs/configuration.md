@@ -109,6 +109,32 @@ Agent operator only (`agent`):
 | `PI_BINARY`, `PI_EXTENSION_DIR` | Pi and the `nabu-workspace` extension (set in the release image) | `/usr/local/bin/pi`, `/opt/nabu/pi-extensions/nabu-workspace` |
 | `PI_EXTRA_ENV` | Extra environment of Pi, space-separated `KEY=VALUE` (e.g. a proxy) | — |
 
+## Model connections and LiteLLM
+
+A model connection of type `openai_compatible` has the flag `identityHeaders`
+(**Administration → Models → connection**, off by default). When it is on,
+Nabu sends the email of the acting user as the HTTP header
+`X-Nabu-User-Email` on every model request of that connection — in personal
+chats and tasks, and as the group owner's or run initiator's email for group
+and service runs. DeepSeek, Z.AI and GigaChat connections never send it.
+
+To track per-user spend and personal limits in LiteLLM, map the header to the
+`customer` role and budget each user by email:
+
+```yaml
+general_settings:
+  user_header_mappings:
+    - header_name: X-Nabu-User-Email
+      litellm_user_role: customer
+```
+
+Without the mapping LiteLLM ignores the header. When a customer budget is
+exhausted LiteLLM answers `422` (or `429` in older versions) with
+`error.type = "budget_exceeded"`; Nabu shows it as a personal limit error
+(`budget_exceeded`). The user menu shows the user's groups; the budget balance
+is not shown — that would need a separate read-only LiteLLM management key
+(`proxy_admin_viewer`) and the `/customer/info` endpoint.
+
 ## Spaces (personal sandboxes)
 
 | Variable | Purpose | Default |
