@@ -35,7 +35,8 @@ The plugin serves `GET /plugin/manifest`:
     "chatNav": [{ "key": "dashboards", "export": "./chat-nav", "labelKey": "nav.dashboards", "before": "topics" }],
     "chatContext": [{ "key": "dashboards-context", "export": "./chat-context" }],
     "chatPage": true,
-    "spaceSections": [{ "key": "dashboards", "root": ".dashboards", "labelKey": "space.blocks.dashboards", "icon": "chart", "order": 40, "readOnly": true }]
+    "projectTopics": true,
+    "spaceSections": [{ "key": "dashboards", "root": ".dashboards", "labelKey": "space.blocks.dashboards", "icon": "chart", "order": 40, "readOnly": true, "entryLabels": "/internal/v1/dashboards/names" }]
   },
   "mcp": { "url": "/mcp" },
   "jobKinds": [{ "kind": "dashboards.refresh", "timeoutSec": 60, "maxAttempts": 2 }],
@@ -49,8 +50,9 @@ The plugin serves `GET /plugin/manifest`:
 
 - **`ui.chatNav`** — slots in the left navigation of Chats. Each slot names a Module Federation export (`export`, for example `./chat-nav`) and a translation key; `before: "topics"` puts it before the topics list. The slot component receives `PluginHostContext` (`navigate`, `apiFetch`, user and locale) and is not loaded for a disabled plugin or a user without the grant. The export may be empty when the plugin has no access.
 - **`ui.chatContext`** — slots in the chat header for the current theme/conversation. The host passes `PluginHostContext` plus `conversationId` and the conversation's `projectId` when present.
-- **`ui.chatPage`** — when `true`, the plugin's user route `/plugins/<id>/*` is rendered inside the Chat section in place of the conversation. The host keeps the left chat navigation (including `chatNav`) and the commitments panel around the plugin page, marks the Chat top-bar item active, and places the plugin content in the scrollable central pane. The plugin still renders its own `./routes` component and receives `PluginHostContext`.
-- **`ui.spaceSections`** — extra sections of the personal Space. Every section declares a stable `key`, a top-level directory `root` (starts with `.`, no slash or spaces), a `labelKey`, an optional `icon` and `order`, and `readOnly`. The core builds `/api/v1/space` `extraSections` and `/api/v1/space/tree?section=<key>` from this declaration, filters the section out when the plugin is disabled or not granted, and excludes its root from TTL cleanup even while the plugin is disabled. A `readOnly` section is visible and downloadable from Space but cannot be modified or deleted there.
+- **`ui.chatPage`** — when `true`, the plugin's user route `/plugins/<id>/*` is rendered inside the Chat section in place of the conversation. The host keeps the left chat navigation (including `chatNav`) and the commitments panel around the plugin page, marks the Chat top-bar item active, and scrolls the page with the commitments panel inside the right-side scroll container. The plugin still renders its own `./routes` component and receives `PluginHostContext`.
+- **`ui.projectTopics`** — when `true`, conversations with `projectId` belong to this plugin's own navigation and are hidden from the general Topics and Archive lists while the plugin is active and granted. When the plugin is disabled or not granted, those topics are shown as ordinary topics again.
+- **`ui.spaceSections`** — extra sections of the personal Space. Every section declares a stable `key`, a top-level directory `root` (starts with `.`, no slash or spaces), a `labelKey`, an optional `icon` and `order`, `readOnly`, and an optional internal `entryLabels` endpoint. The endpoint receives `POST {"ids": [...]}` with the user's plugin token and returns `{id: label}` to label top-level entries of the section. The core builds `/api/v1/space` `extraSections` and `/api/v1/space/tree?section=<key>` from this declaration, filters the section out when the plugin is disabled or not granted, and excludes its root from TTL cleanup even while the plugin is disabled. A `readOnly` section is visible and downloadable from Space but cannot be modified or deleted there.
 
 ## Host API
 
@@ -62,7 +64,7 @@ The plugin serves `GET /plugin/manifest`:
 
 ## UI and ui-kit (Module Federation)
 
-The plugin UI is a Module Federation remote named `nabu_plugin_<id>` (a hyphen in the id becomes `_`), exposing `./routes` with a React component receiving `PluginHostContext` (`pluginId`, `basePath`, `admin`, `locale`, `theme`, `user`, `navigate`, `apiFetch`). A plugin that declares chat slots also exposes the corresponding modules referenced by `chatNav[].export` and `chatContext[].export`, for example `./chat-nav` and `./chat-context`. Build it with `@module-federation/vite`:
+The plugin UI is a Module Federation remote named `nabu_plugin_<id>` (a hyphen in the id becomes `_`), exposing `./routes` with a React component receiving `PluginHostContext` (`pluginId`, `basePath`, `admin`, `locale`, `theme`, `user`, `navigate`, `apiFetch`). `navigate(path)` accepts an absolute host path such as `/chat/<id>` or `${basePath}/<id>`; use `basePath` to build routes inside the plugin section. A plugin that declares chat slots also exposes the corresponding modules referenced by `chatNav[].export` and `chatContext[].export`, for example `./chat-nav` and `./chat-context`. Build it with `@module-federation/vite`:
 
 ```ts
 federation({
