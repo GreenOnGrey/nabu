@@ -34,6 +34,7 @@ The plugin serves `GET /plugin/manifest`:
     "adminSections": [{ "key": "dashboards-admin", "labelKey": "admin.dashboards.title", "icon": "chart" }],
     "chatNav": [{ "key": "dashboards", "export": "./chat-nav", "labelKey": "nav.dashboards", "before": "topics" }],
     "chatContext": [{ "key": "dashboards-context", "export": "./chat-context" }],
+    "chatPage": true,
     "spaceSections": [{ "key": "dashboards", "root": ".dashboards", "labelKey": "space.blocks.dashboards", "icon": "chart", "order": 40, "readOnly": true }]
   },
   "mcp": { "url": "/mcp" },
@@ -48,6 +49,7 @@ The plugin serves `GET /plugin/manifest`:
 
 - **`ui.chatNav`** — slots in the left navigation of Chats. Each slot names a Module Federation export (`export`, for example `./chat-nav`) and a translation key; `before: "topics"` puts it before the topics list. The slot component receives `PluginHostContext` (`navigate`, `apiFetch`, user and locale) and is not loaded for a disabled plugin or a user without the grant. The export may be empty when the plugin has no access.
 - **`ui.chatContext`** — slots in the chat header for the current theme/conversation. The host passes `PluginHostContext` plus `conversationId` and the conversation's `projectId` when present.
+- **`ui.chatPage`** — when `true`, the plugin's user route `/plugins/<id>/*` is rendered inside the Chat section in place of the conversation. The host keeps the left chat navigation (including `chatNav`) and the commitments panel around the plugin page, marks the Chat top-bar item active, and places the plugin content in the scrollable central pane. The plugin still renders its own `./routes` component and receives `PluginHostContext`.
 - **`ui.spaceSections`** — extra sections of the personal Space. Every section declares a stable `key`, a top-level directory `root` (starts with `.`, no slash or spaces), a `labelKey`, an optional `icon` and `order`, and `readOnly`. The core builds `/api/v1/space` `extraSections` and `/api/v1/space/tree?section=<key>` from this declaration, filters the section out when the plugin is disabled or not granted, and excludes its root from TTL cleanup even while the plugin is disabled. A `readOnly` section is visible and downloadable from Space but cannot be modified or deleted there.
 
 ## Host API
