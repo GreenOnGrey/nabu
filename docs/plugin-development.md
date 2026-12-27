@@ -31,7 +31,10 @@ The plugin serves `GET /plugin/manifest`:
     "entry": "/plugins/dashboards/ui/remoteEntry.js",
     "uiKit": "1.31.0",
     "sections": [{ "key": "dashboards", "labelKey": "nav.dashboards", "icon": "chart" }],
-    "adminSections": [{ "key": "dashboards-admin", "labelKey": "admin.dashboards.title", "icon": "chart" }]
+    "adminSections": [{ "key": "dashboards-admin", "labelKey": "admin.dashboards.title", "icon": "chart" }],
+    "chatNav": [{ "key": "dashboards", "export": "./chat-nav", "labelKey": "nav.dashboards", "before": "topics" }],
+    "chatContext": [{ "key": "dashboards-context", "export": "./chat-context" }],
+    "spaceSections": [{ "key": "dashboards", "root": ".dashboards", "labelKey": "space.blocks.dashboards", "icon": "chart", "order": 40, "readOnly": true }]
   },
   "mcp": { "url": "/mcp" },
   "jobKinds": [{ "kind": "dashboards.refresh", "timeoutSec": 60, "maxAttempts": 2 }],
@@ -40,6 +43,12 @@ The plugin serves `GET /plugin/manifest`:
 ```
 
 `id` is a DNS label. `apiVersion` must have major version `1`. UI sections always use the generic host routes `/plugins/<id>` and `/admin/plugins/<id>`; absolute paths outside `/plugins/...` are rejected. `uiKit` is the minimum `@green-on-grey/ui-kit` version the plugin was built against: the host accepts it when the major matches and the host minor is not lower; a plugin may lag behind the host within one major, and patch versions are ignored.
+
+`ui.sections` is optional for a plugin that only contributes chat navigation/context or Admin sections; a manifest must declare at least one section in `sections` or `adminSections`. The host renders plugin contributions from this manifest declaratively and does not contain plugin-specific branches.
+
+- **`ui.chatNav`** — slots in the left navigation of Chats. Each slot names a Module Federation export (`export`, for example `./chat-nav`) and a translation key; `before: "topics"` puts it before the topics list. The slot component receives `PluginHostContext` (`navigate`, `apiFetch`, user and locale) and is not loaded for a disabled plugin or a user without the grant. The export may be empty when the plugin has no access.
+- **`ui.chatContext`** — slots in the chat header for the current theme/conversation. The host passes `PluginHostContext` plus `conversationId` and the conversation's `projectId` when present.
+- **`ui.spaceSections`** — extra sections of the personal Space. Every section declares a stable `key`, a top-level directory `root` (starts with `.`, no slash or spaces), a `labelKey`, an optional `icon` and `order`, and `readOnly`. The core builds `/api/v1/space` `extraSections` and `/api/v1/space/tree?section=<key>` from this declaration, filters the section out when the plugin is disabled or not granted, and excludes its root from TTL cleanup even while the plugin is disabled. A `readOnly` section is visible and downloadable from Space but cannot be modified or deleted there.
 
 ## Host API
 
@@ -51,7 +60,7 @@ The plugin serves `GET /plugin/manifest`:
 
 ## UI and ui-kit (Module Federation)
 
-The plugin UI is a Module Federation remote named `nabu_plugin_<id>` (a hyphen in the id becomes `_`), exposing `./routes` with a React component receiving `PluginHostContext` (`pluginId`, `basePath`, `admin`, `locale`, `theme`, `user`, `navigate`, `apiFetch`). Build it with `@module-federation/vite`:
+The plugin UI is a Module Federation remote named `nabu_plugin_<id>` (a hyphen in the id becomes `_`), exposing `./routes` with a React component receiving `PluginHostContext` (`pluginId`, `basePath`, `admin`, `locale`, `theme`, `user`, `navigate`, `apiFetch`). A plugin that declares chat slots also exposes the corresponding modules referenced by `chatNav[].export` and `chatContext[].export`, for example `./chat-nav` and `./chat-context`. Build it with `@module-federation/vite`:
 
 ```ts
 federation({
