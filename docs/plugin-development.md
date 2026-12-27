@@ -64,7 +64,7 @@ The plugin serves `GET /plugin/manifest`:
 
 ## UI and ui-kit (Module Federation)
 
-The plugin UI is a Module Federation remote named `nabu_plugin_<id>` (a hyphen in the id becomes `_`), exposing `./routes` with a React component receiving `PluginHostContext` (`pluginId`, `basePath`, `admin`, `locale`, `theme`, `user`, `navigate`, `apiFetch`). `navigate(path)` accepts an absolute host path such as `/chat/<id>` or `${basePath}/<id>`; use `basePath` to build routes inside the plugin section. A plugin that declares chat slots also exposes the corresponding modules referenced by `chatNav[].export` and `chatContext[].export`, for example `./chat-nav` and `./chat-context`. Build it with `@module-federation/vite`:
+The plugin UI is a Module Federation remote named `nabu_plugin_<id>` (a hyphen in the id becomes `_`), exposing `./routes` with a React component receiving `PluginHostContext` (`pluginId`, `basePath`, `pathname`, `admin`, `locale`, `theme`, `previewOffice`, `user`, `navigate`, `apiFetch`, `apiUrl`). `pathname` changes when the host route changes, `previewOffice` reports whether document/spreadsheet previews are enabled on the stand, and `apiUrl(path)` returns the full URL of an API path for links and downloads on another origin. `navigate(path)` accepts an absolute host path such as `/chat/<id>` or `${basePath}/<id>`; use `basePath` to build routes inside the plugin section. A plugin that declares chat slots also exposes the corresponding modules referenced by `chatNav[].export` and `chatContext[].export`, for example `./chat-nav` and `./chat-context`. Build it with `@module-federation/vite`:
 
 ```ts
 federation({
